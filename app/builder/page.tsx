@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { db, auth } from "../../lib/firebase";
 import { useRouter } from "next/navigation";
+import { useLang } from "../lib/i18n";
 import {
   DESIGN_WIDTH,
   BG_STYLES,
@@ -19,8 +21,6 @@ import { FONTS, FONT_CATEGORIES, googleFontsUrl } from "../lib/fonts";
 import { ElementContent, buttonStyleFromProps, buttonClassName, MobileFlow } from "../components/CanvasElementView";
 import { BUTTON_PRESETS, BUTTON_PRESET_CATEGORIES } from "../lib/buttonPresets";
 import { cleanSlug, isReservedSlug } from "../lib/reserved";
-import LiquidGlass from "../components/LiquidGlass";
-import { TextSquareIcon, BoxMinimalisticIcon, GalleryIcon, Widget2Icon, SmartphoneIcon, SquareArrowRightUpIcon, AddCircleIcon } from "@solar-icons/react/linear";
 import { addQuotaWrite, newBatch } from "../lib/rateLimit";
 import "../[subdomain]/subdomain-bg.css";
 import "./builder.css";
@@ -36,11 +36,11 @@ type DragState = {
   origH: number;
 } | null;
 
-const ADD_BUTTONS: { type: ElementType; label: string; ico: ReactNode }[] = [
-  { type: "text", label: "Text / Heading", ico: <TextSquareIcon size="1em" /> },
-  { type: "button", label: "Button", ico: <BoxMinimalisticIcon size="1em" /> },
-  { type: "image", label: "Image", ico: <GalleryIcon size="1em" /> },
-  { type: "box", label: "Box / Shape", ico: <Widget2Icon size="1em" /> },
+const ADD_BUTTONS: { type: ElementType; label: string; ico: string }[] = [
+  { type: "text", label: "Text / Heading", ico: "🅣" },
+  { type: "button", label: "Button", ico: "⬛" },
+  { type: "image", label: "Image", ico: "🖼️" },
+  { type: "box", label: "Box / Shape", ico: "▢" },
 ];
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -62,6 +62,7 @@ async function uploadToCloudinary(file: File): Promise<string> {
 }
 
 export default function BuilderPage() {
+  const { t } = useLang();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -150,7 +151,7 @@ export default function BuilderPage() {
         const snap = await getDocs(q);
         if (!snap.empty) {
           const d = snap.docs[0];
-          const data = d.data() as any;
+          const data = d.data() as Parameters<typeof pagesFromDoc>[0] & { title?: string };
           setSlug(d.id);
           setIsExisting(true);
           setTitle(data.title || "My Website");
@@ -217,7 +218,7 @@ export default function BuilderPage() {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, [scale]);
+  }, [scale, setElements]);
 
   const selected = elements.find((el) => el.id === selectedId) || null;
   const topZ = elements.reduce((m, el) => Math.max(m, el.z), 0);
@@ -231,7 +232,7 @@ export default function BuilderPage() {
   const patchEl = (id: string, patch: Partial<CanvasElement>) =>
     setElements((p) => p.map((el) => (el.id === id ? { ...el, ...patch } : el)));
 
-  const patchProps = (id: string, patch: Record<string, any>) =>
+  const patchProps = (id: string, patch: Record<string, unknown>) =>
     setElements((p) =>
       p.map((el) => (el.id === id ? { ...el, props: { ...el.props, ...patch } } : el))
     );
@@ -270,9 +271,9 @@ export default function BuilderPage() {
       const url = await uploadToCloudinary(file);
       setBgImageUrl(url);
       setBgStyle("custom");
-      showToast("Background uploaded");
-    } catch (e: any) {
-      showToast(e.message || "Upload failed", "err");
+      showToast("Background uploaded ✓");
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : "Upload failed", "err");
     }
   };
 
@@ -281,9 +282,9 @@ export default function BuilderPage() {
       showToast("Uploading image…");
       const url = await uploadToCloudinary(file);
       patchProps(id, { src: url });
-      showToast("Image uploaded");
-    } catch (e: any) {
-      showToast(e.message || "Upload failed", "err");
+      showToast("Image uploaded ✓");
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : "Upload failed", "err");
     }
   };
 
@@ -332,17 +333,17 @@ export default function BuilderPage() {
       await batch.commit();
       setSlug(clean);
       setIsExisting(true);
-      showToast("Saved & live");
-    } catch (e: any) {
-      showToast(e.message || "Save failed", "err");
+      showToast("Saved & live ✓");
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : "Save failed", "err");
     }
     setSaving(false);
   };
 
   if (loadingAuth) {
     return (
-      <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#08080b", color: "#fff", fontFamily: "monospace" }}>
-        Loading builder…
+      <div className="bld-loading">
+        {t("Loading...")}
       </div>
     );
   }
@@ -353,7 +354,10 @@ export default function BuilderPage() {
   return (
     <div className="bld-root">
       {/* ── TOP BAR ── */}
-      <LiquidGlass variant="nav" radius={0} className="bld-topbar">
+      <div className="bld-topbar">
+        <Link className="bld-btn" href="/dashboard">
+          {t("Dashboard")}
+        </Link>
         <input
           className="bld-title-input"
           value={title}
@@ -372,19 +376,19 @@ export default function BuilderPage() {
         </div>
         <div className="bld-spacer" />
         <div className="bld-device-toggle">
-          <button className={preview === "desktop" ? "active" : ""} onClick={() => setPreview("desktop")} title="Desktop editor">🖥️ PC</button>
-          <button className={preview === "mobile" ? "active" : ""} onClick={() => setPreview("mobile")} title="Phone preview"><SmartphoneIcon size="1em" /> Phone</button>
+          <button type="button" className={preview === "desktop" ? "active" : ""} onClick={() => setPreview("desktop")} title="Desktop editor">{t("Desktop")}</button>
+          <button type="button" className={preview === "mobile" ? "active" : ""} onClick={() => setPreview("mobile")} title="Phone preview">{t("Phone")}</button>
         </div>
         {isExisting && slug && (
           <a className="bld-btn" href={`/site/${slug}`} target="_blank" rel="noopener noreferrer">
-            <SquareArrowRightUpIcon size="1em" className="icon-mirror" /> View live
+            {t("View Live")}
           </a>
         )}
-        <button className="bld-btn" onClick={() => signOut(auth)}>Sign out</button>
-        <button className="bld-btn primary" onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save & Publish"}
+        <button type="button" className="bld-btn" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
+        <button type="button" className="bld-btn primary" onClick={save} disabled={saving}>
+          {saving ? t("Saving...") : t("Save & Publish")}
         </button>
-      </LiquidGlass>
+      </div>
 
       <div className="bld-body">
         {/* ── LEFT: add elements ── */}
@@ -403,7 +407,7 @@ export default function BuilderPage() {
             ))}
           </div>
           <button className="bld-add-btn" style={{ marginBottom: 10 }} onClick={addPage}>
-            <span className="ico"><AddCircleIcon size="1em" /></span> Add new page
+            <span className="ico">＋</span> Add new page
           </button>
           <div className="bld-field">
             <label>Rename this page</label>
@@ -629,13 +633,13 @@ function FontPicker({ value, onChange }: { value: string; onChange: (v: string) 
 
 // Grid of live-preview button styles. Clicking one applies its look while
 // keeping the button's label, link, font and size.
-function ButtonPresetPicker({ p, set }: { p: Record<string, any>; set: (patch: Record<string, any>) => void }) {
+function ButtonPresetPicker({ set }: { set: (patch: Record<string, unknown>) => void }) {
   return (
     <div className="bld-field">
       <label>Style presets — {BUTTON_PRESETS.length} designs</label>
       {BUTTON_PRESET_CATEGORIES.map((cat) => (
         <div key={cat} style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: "0.64rem", color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.1em", margin: "6px 0 5px" }}>{cat}</div>
+          <div className="bld-preset-cat">{cat}</div>
           <div className="bld-preset-grid">
             {BUTTON_PRESETS.filter((b) => b.category === cat).map((b) => {
               const previewProps = { ...b.style, fontSize: 12, fontWeight: b.style.fontWeight || 700, fontFamily: "inherit" };
@@ -663,13 +667,13 @@ function ButtonPresetPicker({ p, set }: { p: Record<string, any>; set: (patch: R
 function PropertiesPanel({ el, patchEl, patchProps, removeEl, bringToFront, onImage }: {
   el: CanvasElement;
   patchEl: (id: string, patch: Partial<CanvasElement>) => void;
-  patchProps: (id: string, patch: Record<string, any>) => void;
+  patchProps: (id: string, patch: Record<string, unknown>) => void;
   removeEl: (id: string) => void;
   bringToFront: (id: string) => void;
   onImage: (id: string, file: File) => void;
 }) {
   const p = el.props;
-  const set = (patch: Record<string, any>) => patchProps(el.id, patch);
+  const set = (patch: Record<string, unknown>) => patchProps(el.id, patch);
 
   return (
     <>
@@ -712,7 +716,7 @@ function PropertiesPanel({ el, patchEl, patchProps, removeEl, bringToFront, onIm
             <input type="url" value={p.href} onChange={(e) => set({ href: e.target.value })} placeholder="https://…" />
           </div>
 
-          <ButtonPresetPicker p={p} set={set} />
+          <ButtonPresetPicker set={set} />
 
           <FontPicker value={p.fontFamily} onChange={(v) => set({ fontFamily: v })} />
 
@@ -723,7 +727,7 @@ function PropertiesPanel({ el, patchEl, patchProps, removeEl, bringToFront, onIm
           <div className="bld-row">
             <div className="bld-field">
               <label>Solid pick</label>
-              <input type="color" value={/^#/.test(p.bg) ? p.bg : "#6366f1"} onChange={(e) => set({ bg: e.target.value })} />
+              <input type="color" value={/^#/.test(p.bg) ? p.bg : "#1b1e27"} onChange={(e) => set({ bg: e.target.value })} />
             </div>
             <div className="bld-field">
               <label>Text color</label>
@@ -793,7 +797,7 @@ function PropertiesPanel({ el, patchEl, patchProps, removeEl, bringToFront, onIm
           </div>
           <div className="bld-field">
             <label>Solid color pick</label>
-            <input type="color" value={/^#/.test(p.bg) ? p.bg : "#6366f1"} onChange={(e) => set({ bg: e.target.value })} />
+            <input type="color" value={/^#/.test(p.bg) ? p.bg : "#1b1e27"} onChange={(e) => set({ bg: e.target.value })} />
           </div>
           <Range label="Corner radius" value={p.radius} min={0} max={400} onChange={(v) => set({ radius: v })} />
           <Range label="Opacity" value={p.opacity} min={0} max={1} step={0.05} onChange={(v) => set({ opacity: v })} />

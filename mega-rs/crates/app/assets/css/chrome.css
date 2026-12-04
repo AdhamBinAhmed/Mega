@@ -1,0 +1,193 @@
+/* Styles for the chrome components whose originals used inline styles plus
+ * framer-motion. The animation is now CSS driven by the custom properties that
+ * assets/js/mega-effects.js publishes:
+ *
+ *   --load-progress   0..100   loader bar width
+ *   --cursor-x/y      px       pointer position (dot)
+ *   --cursor-tx/ty    px       trailed position (ring)
+ *   --scroll-progress 0..1     page scroll fraction
+ *
+ * and the classes it toggles: html.loaded, html.cursor-visible, .in-view.
+ */
+
+/* ── LoadingScreen ─────────────────────────────────────────────────────── */
+
+.mega-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #0c0b0f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  /* The original faded out with a blur over 600ms. */
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Set by the effects module once window.load has fired plus its 1200ms tail.
+ * Hiding rather than unmounting keeps the SSR markup and the first client
+ * render identical, so there is no hydration flash. */
+html.loaded .mega-loader {
+  opacity: 0;
+  filter: blur(6px);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.mega-loader-word {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.mega-loader-letter {
+  font-family: var(--font-outfit, "Outfit"), sans-serif;
+  font-size: clamp(3rem, 12vw, 7rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #f8f7fa;
+  opacity: 0;
+  transform: translateY(24px);
+  /* Per-letter delay is set inline, matching i * 0.1s + 0.2s. */
+  animation: mega-loader-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mega-loader-letter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mega-loader-track {
+  width: min(280px, 60vw);
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.mega-loader-bar {
+  height: 100%;
+  width: calc(var(--load-progress, 0) * 1%);
+  background: linear-gradient(90deg, #ef4444, #a855f7);
+  transition: width 0.12s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mega-loader-letter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .mega-loader {
+    transition: none;
+  }
+}
+
+/* ── MouseTracker ──────────────────────────────────────────────────────── */
+
+.mega-cursor-dot,
+.mega-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 99998;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+
+html.cursor-visible .mega-cursor-dot,
+html.cursor-visible .mega-cursor-ring {
+  opacity: 1;
+}
+
+.mega-cursor-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f8f7fa;
+  transform: translate(
+    calc(var(--cursor-x, -100px) - 3px),
+    calc(var(--cursor-y, -100px) - 3px)
+  );
+}
+
+/* The ring follows the trailed position, which is what produced the spring
+ * lag in the original. */
+.mega-cursor-ring {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(248, 247, 250, 0.35);
+  transform: translate(
+    calc(var(--cursor-tx, -100px) - 16px),
+    calc(var(--cursor-ty, -100px) - 16px)
+  );
+}
+
+/* Never show a custom cursor on touch devices; the effects module also skips
+ * installing itself there, so this is belt and braces. */
+@media (pointer: coarse) {
+  .mega-cursor-dot,
+  .mega-cursor-ring {
+    display: none;
+  }
+}
+
+/* ── Scroll progress bars ──────────────────────────────────────────────── */
+/* The originals animated scaleX from useScroll + useSpring. */
+
+.scroll-bar,
+.w-scroll-bar,
+.h-scroll-bar,
+.pal-scroll-bar {
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+/* ── Reveal on scroll ──────────────────────────────────────────────────── */
+/* Replaces whileInView; .in-view is added once by an IntersectionObserver. */
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-reveal].in-view {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Tilt / magnetic ───────────────────────────────────────────────────── */
+
+[data-tilt] {
+  transform-style: preserve-3d;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-magnetic] {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* The theme cross-dissolve adds this for the duration of the swap. */
+html.theming {
+  /* Opacity is animated imperatively by the Web Animations API; this only
+   * suppresses transitions that would otherwise fight it. */
+  transition: none !important;
+}

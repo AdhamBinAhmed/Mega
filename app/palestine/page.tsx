@@ -1,395 +1,488 @@
+// app/palestine/page.tsx
 "use client";
 
-import { useRef } from "react";
-import Link from "next/link";
-import Reveal from "../components/Reveal";
-import { motion, useScroll, useSpring } from "framer-motion";
-import { useLang } from "../lib/i18n";
+import { useEffect, useRef, useState } from "react";
+import { FiCheck, FiCopy } from "react-icons/fi";
+import {
+  DataToken,
+  KilnButton,
+  KilnToast,
+  MachinedSeam,
+  PageHeader,
+  SiteFooter,
+  SpecChip,
+} from "@/app/components/kiln";
+import {
+  MagneticDetent,
+  ScrollTrigger,
+  gsap,
+  registerGsap,
+  useGSAP,
+} from "@/app/components/motion";
+import { registerTranslations, useLang } from "@/app/lib/i18n";
 
-const values = [
+registerGsap();
+
+registerTranslations("ar", {
+  "Palestinian flag": "علم فلسطين",
+  "Copy solidarity tag": "نسخ وسم التضامن",
+  "Copied #build_with_palestine": "تم نسخ #build_with_palestine",
+  "Solidarity quote": "اقتباس تضامني",
+});
+
+interface ValueItem {
+  index: string;
+  title: string;
+  body: string;
+  barClass: string;
+  borderClass: string;
+}
+
+const VALUES: readonly ValueItem[] = [
   {
     index: "01",
     title: "Humanity",
     body: "Every life carries dignity. We build with empathy and stand with those who endure hardship.",
-    color: "var(--red)",
+    barClass: "bg-pal-red",
+    borderClass: "border-pal-red",
   },
   {
     index: "02",
     title: "Justice",
     body: "We believe in equity and truth — that freedom and human rights belong to every single person.",
-    color: "var(--ink)",
+    barClass: "bg-ink",
+    borderClass: "border-ink",
   },
   {
     index: "03",
     title: "Hope",
     body: "Through resilience, community, and creation, a future rooted in peace remains within reach.",
-    color: "var(--pgreen)",
+    barClass: "bg-pal-green",
+    borderClass: "border-pal-green",
   },
 ];
 
 export default function PalestinePage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const rootRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 });
+  const copyTimerRef = useRef<number | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      if (!root) return;
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const stripes = gsap.utils.toArray<HTMLElement>(
+          "[data-flag-stripe]",
+          root
+        );
+        const triangle = root.querySelector<HTMLElement>("[data-flag-triangle]");
+
+        if (stripes.length > 0 || triangle) {
+          const flagTl = gsap.timeline({
+            defaults: { ease: "power3.out" },
+          });
+
+          if (stripes.length > 0) {
+            flagTl.from(stripes, {
+              scaleX: 0,
+              duration: 0.7,
+              stagger: 0.1,
+              clearProps: "transform",
+            });
+          }
+
+          if (triangle) {
+            flagTl.from(
+              triangle,
+              {
+                scaleX: 0,
+                duration: 0.65,
+                clearProps: "transform",
+              },
+              "-=0.45"
+            );
+          }
+        }
+      });
+    },
+    { scope: rootRef }
+  );
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      if (!root) return;
+
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const reveals = gsap.utils.toArray<HTMLElement>("[data-reveal]", root);
+        if (reveals.length === 0) return;
+        gsap.set(reveals, { y: 16, scale: 0.99, force3D: true });
+        ScrollTrigger.batch(reveals, {
+          start: "top 92%",
+          end: "max",
+          once: true,
+          interval: 0.06,
+          batchMax: 3,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              y: 0,
+              scale: 1,
+              duration: 0.45,
+              stagger: 0.05,
+              ease: "power3.out",
+              force3D: true,
+              overwrite: true,
+              clearProps: "transform",
+            });
+          },
+        });
+      });
+    },
+    { scope: rootRef }
+  );
+
+  const handleCopyTag = () => {
+    const tag = "#build_with_palestine";
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(tag).catch(() => {});
+    }
+    setCopied(true);
+    setToastMessage(t("Copied #build_with_palestine"));
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopied(false);
+      setToastMessage(null);
+    }, 2200);
+  };
 
   return (
-    <div className="pal-root" ref={rootRef}>
-      <style>{`
-        .pal-root {
-          --paper:#0a0a0b; --ink:#f4f2ec; --ink-soft:#a8a49b; --ink-mute:#6a6862;
-          --rule:rgba(244,242,236,0.14); --rule-2:rgba(244,242,236,0.28);
-          --panel:#0f0f11; --panel-2:#16161a;
-          --red:#e2263c; --pgreen:#22a866; --glow:rgba(226,38,60,0.12); --shadow:rgba(0,0,0,0.5);
-          --nav-bg:rgba(10,10,11,0.72);
-        }
-        [data-theme="light"] .pal-root {
-          --paper:#f4f1e9; --ink:#111010; --ink-soft:#57534b; --ink-mute:#8a857b;
-          --rule:rgba(17,16,16,0.16); --rule-2:rgba(17,16,16,0.34);
-          --panel:#fbf9f3; --panel-2:#ece7db;
-          --red:#c8121f; --pgreen:#00622f; --glow:rgba(200,18,31,0.08); --shadow:rgba(0,0,0,0.12);
-          --nav-bg:rgba(244,241,233,0.82);
-        }
-        .pal-root {
-          --font-ed:var(--font-ui);
-          --font-display:var(--font-ui);
-          --ease:cubic-bezier(0.22,1,0.36,1);
-          --gutter:48px; --maxw:1180px;
-        }
-        .pal-root *,.pal-root *::before,.pal-root *::after{box-sizing:border-box;margin:0;padding:0;}
-        .pal-root{min-height:100vh;background:var(--paper);color:var(--ink);
-          font-family:var(--font-display);-webkit-font-smoothing:antialiased;overflow-x:hidden;position:relative;}
-        .pal-root ::selection{background:var(--red);color:#fff;}
-
-        /* PRIMITIVES */
-        .pal-kicker{font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--red);}
-        .pal-meta{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute);}
-        .pal-rule{height:1px;background:var(--rule);width:100%;}
-        .pal-wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter);}
-
-        /* BG */
-        .pal-lines{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.45;
-          background-image:linear-gradient(90deg,var(--rule) 1px,transparent 1px),linear-gradient(180deg,var(--rule) 1px,transparent 1px);
-          background-size:calc((100vw - 2*var(--gutter))/6) 100%,100% 132px;background-position:var(--gutter) 0,0 0;
-          -webkit-mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 40%,transparent 100%);
-          mask-image:radial-gradient(ellipse 90% 80% at 50% 30%,#000 40%,transparent 100%);}
-        .pal-glow{position:fixed;inset:-35%;z-index:0;pointer-events:none;will-change:transform;
-          background:
-            radial-gradient(ellipse 42% 40% at 82% 8%,var(--glow),transparent 62%),
-            radial-gradient(ellipse 40% 44% at 6% 92%,rgba(34,168,102,0.10),transparent 58%);
-          animation:pal-aurora 30s ease-in-out infinite alternate;}
-        @keyframes pal-aurora{0%{transform:translate3d(-2%,-1.5%,0) rotate(0deg) scale(1);}100%{transform:translate3d(3.5%,2.5%,0) rotate(8deg) scale(1.05);}}
-        .pal-vignette{position:fixed;inset:0;z-index:0;pointer-events:none;
-          background:radial-gradient(ellipse 120% 100% at 50% 38%,transparent 52%,rgba(0,0,0,0.42) 100%);}
-        [data-theme="light"] .pal-root .pal-vignette{background:radial-gradient(ellipse 130% 100% at 50% 40%,transparent 58%,rgba(60,40,20,0.07) 100%);}
-        @media(hover:none) and (pointer:coarse){.pal-lines,.pal-glow,.pal-vignette{display:none;}}
-
-        .pal-scroll-bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:200;transform-origin:left;
-          background:linear-gradient(90deg,var(--red) 0 40%,var(--ink) 40% 60%,var(--pgreen) 60% 100%);pointer-events:none;}
-
-        /* MASTHEAD */
-        .pal-masthead{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--nav-bg);
-          border-bottom:1px solid var(--rule);}
-        .pal-masthead-inner{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter);height:66px;display:flex;align-items:center;justify-content:space-between;}
-        .pal-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
-        .pal-logo-img{height:34px;width:auto;display:block;}
-        .pal-logo-img-light{display:none;} .pal-logo-img-dark{display:block;}
-        [data-theme="light"] .pal-root .pal-logo-img-light{display:block;}
-        [data-theme="light"] .pal-root .pal-logo-img-dark{display:none;}
-        .pal-logo-dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pal-blink 2s ease-in-out infinite;}
-        @keyframes pal-blink{0%,100%{opacity:1;}50%{opacity:.25;}}
-        .pal-nav-mid{font-family:var(--font-mono);font-size:.6rem;color:var(--ink-mute);letter-spacing:.22em;text-transform:uppercase;display:flex;align-items:center;gap:9px;}
-        .pal-nav-mid::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:pal-pulse 2s ease-in-out infinite;}
-        .pal-nav-right{display:flex;align-items:center;gap:8px;}
-        .pal-btn{height:34px;min-width:34px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;justify-content:center;
-          background:transparent;border:1px solid var(--rule-2);color:var(--ink-soft);font-family:var(--font-mono);font-size:.62rem;
-          letter-spacing:.12em;text-transform:uppercase;text-decoration:none;transition:all .2s;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-        .pal-btn:hover{border-color:var(--red);color:var(--red);}
-
-        /* STRAP */
-        .pal-strap{position:fixed;top:66px;left:0;right:0;z-index:99;background:var(--red);color:#fff;overflow:hidden;border-bottom:1px solid rgba(0,0,0,0.15);}
-        .pal-strap-track{display:flex;align-items:center;gap:40px;width:max-content;padding:6px 0;animation:pal-strap 38s linear infinite;}
-        .pal-strap-item{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;white-space:nowrap;display:flex;align-items:center;gap:40px;}
-        .pal-strap-item::after{content:'✦';opacity:.7;}
-        @keyframes pal-strap{from{transform:translateX(0);}to{transform:translateX(-50%);}}
-        @media(max-width:560px){.pal-strap{display:none;}}
-
-        /* CONTENT */
-        .pal-content{position:relative;z-index:2;}
-
-        /* HERO */
-        .pal-hero{position:relative;z-index:2;padding:150px var(--gutter) 0;max-width:var(--maxw);margin:0 auto;}
-        .pal-hero-top{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:20px;border-bottom:1px solid var(--rule);flex-wrap:wrap;gap:12px;}
-        .pal-hero-issue{display:flex;gap:26px;align-items:baseline;flex-wrap:wrap;}
-        .pal-hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center;margin-top:48px;}
-        .pal-headline{font-family:var(--font-ed);font-weight:700;font-size:clamp(3rem,9vw,8rem);line-height:.86;letter-spacing:-.055em;text-transform:uppercase;}
-        .pal-headline span{display:block;}
-        .pal-headline .accent{color:var(--red);font-style:italic;font-weight:500;}
-        .pal-headline .outline{color:transparent;-webkit-text-stroke:1.5px var(--pgreen);}
-        .pal-manifesto{font-size:clamp(1rem,1.4vw,1.2rem);color:var(--ink-soft);line-height:1.7;max-width:46ch;margin-top:34px;padding-top:26px;border-top:1px solid var(--rule);}
-        .pal-manifesto strong{color:var(--ink);font-weight:600;}
-
-        /* FLAG */
-        .pal-flag-wrap{perspective:1100px;}
-        .pal-flag{position:relative;width:100%;max-width:440px;aspect-ratio:5/3;overflow:hidden;margin-left:auto;
-          border:1px solid var(--rule-2);box-shadow:0 40px 90px var(--shadow);transform-style:preserve-3d;}
-        .pal-flag-stripes{position:absolute;inset:0;display:flex;flex-direction:column;}
-        .pal-flag-stripes>span{flex:1;}
-        .pal-flag-caption{position:absolute;bottom:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;
-          padding:8px 12px;font-family:var(--font-mono);font-size:.52rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85);
-          background:linear-gradient(0deg,rgba(0,0,0,.5),transparent);}
-        .pal-shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,rgba(255,255,255,.16),transparent 45%,transparent 60%,rgba(255,255,255,.05));}
-        .pal-sweep{position:absolute;inset:0;width:34%;transform:skewX(-20deg);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.26),transparent);}
-
-        /* SECTION SHELL */
-        .pal-section{position:relative;z-index:2;padding:120px 0;}
-        .pal-section.alt{background:var(--panel);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);}
-        .pal-sec-head{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:end;padding-bottom:36px;margin-bottom:56px;border-bottom:1px solid var(--rule-2);}
-        .pal-sec-index{font-family:var(--font-ed);font-weight:700;font-size:clamp(2.4rem,5vw,4.4rem);line-height:.8;letter-spacing:-.05em;color:var(--red);}
-        .pal-sec-head-r{display:flex;flex-direction:column;gap:14px;}
-        .pal-sec-head-top{display:flex;align-items:center;gap:16px;}
-        .pal-sec-head-top .pal-rule{flex:1;}
-        .pal-sec-title{font-family:var(--font-ed);font-weight:600;font-size:clamp(1.8rem,4vw,3.4rem);line-height:.98;letter-spacing:-.04em;text-transform:uppercase;color:var(--ink);}
-        .pal-sec-title em{font-style:italic;font-weight:400;color:var(--red);}
-
-        /* VALUES */
-        .pal-values{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--rule);border-left:1px solid var(--rule);}
-        .pal-card{position:relative;overflow:hidden;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);
-          padding:44px 38px;transition:background .3s var(--ease);}
-        .pal-card:hover{background:var(--panel-2);}
-        .pal-card-idx{font-family:var(--font-ed);font-weight:700;font-size:5rem;line-height:.8;letter-spacing:-.05em;
-          color:transparent;-webkit-text-stroke:1.2px var(--rule-2);margin-bottom:26px;transition:all .3s;}
-        .pal-card:hover .pal-card-idx{-webkit-text-stroke-color:var(--card-color);}
-        .pal-card-bar{width:38px;height:3px;background:var(--card-color);margin-bottom:22px;}
-        .pal-card-title{font-family:var(--font-ed);font-weight:600;font-size:1.5rem;letter-spacing:-.03em;text-transform:uppercase;color:var(--ink);margin-bottom:14px;}
-        .pal-card-body{font-size:.92rem;color:var(--ink-soft);line-height:1.7;}
-
-        /* QUOTE STRIP */
-        .pal-quote{position:relative;z-index:2;padding:96px var(--gutter);max-width:var(--maxw);margin:0 auto;text-align:center;}
-        .pal-quote-text{font-family:var(--font-ed);font-weight:500;font-size:clamp(1.4rem,3.4vw,2.6rem);line-height:1.25;letter-spacing:-.02em;color:var(--ink);max-width:20ch;margin:0 auto 24px;}
-        .pal-quote-text b{color:var(--red);font-weight:600;}
-        .pal-quote-by{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-mute);}
-
-        /* CTA */
-        .pal-cta-flagline{height:4px;background:linear-gradient(90deg,var(--red) 0 40%,var(--ink) 40% 60%,var(--pgreen) 60% 100%);}
-        .pal-cta{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:center;}
-        .pal-cta-title{font-family:var(--font-ed);font-weight:600;font-size:clamp(2rem,5vw,4rem);line-height:.98;letter-spacing:-.04em;text-transform:uppercase;color:var(--ink);}
-        .pal-cta-sub{color:var(--ink-soft);font-size:1.05rem;line-height:1.6;max-width:40ch;margin-top:20px;}
-        .pal-hashtag{display:inline-flex;align-items:center;gap:12px;padding:22px 40px;text-decoration:none;position:relative;overflow:hidden;
-          border:1px solid var(--rule-2);background:var(--panel);font-family:var(--font-ed);font-weight:700;font-size:clamp(1rem,2vw,1.5rem);
-          letter-spacing:.06em;text-transform:uppercase;color:var(--ink);white-space:nowrap;transition:all .25s var(--ease);}
-        .pal-hashtag:hover{border-color:var(--red);color:var(--red);transform:translateY(-3px);}
-        .pal-hashtag-sweep{position:absolute;inset:0;transform:translateX(-100%);pointer-events:none;background:linear-gradient(90deg,transparent,rgba(226,38,60,.12),transparent);transition:transform .9s;}
-        .pal-hashtag:hover .pal-hashtag-sweep{transform:translateX(100%);}
-
-        /* MARQUEE DIVIDER */
-        .pal-mq{position:relative;z-index:2;overflow:hidden;padding:30px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
-          -webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);}
-        .pal-mq-track{display:flex;width:max-content;animation:pal-strap 30s linear infinite;}
-        .pal-mq:hover .pal-mq-track{animation-play-state:paused;}
-        .pal-mq-item{display:flex;align-items:center;gap:44px;white-space:nowrap;padding-right:44px;font-family:var(--font-ed);font-weight:700;
-          font-size:clamp(2.2rem,7vw,5rem);line-height:1;letter-spacing:-.045em;text-transform:uppercase;color:transparent;
-          -webkit-text-stroke:1.2px var(--rule-2);transition:all .4s var(--ease);}
-        .pal-mq-item b{color:var(--red);-webkit-text-stroke:0;font-size:.5em;}
-        .pal-mq:hover .pal-mq-item{color:var(--ink);-webkit-text-stroke:0;}
-
-        /* COLOPHON */
-        .pal-colophon{position:relative;z-index:2;border-top:1px solid var(--rule);padding:48px var(--gutter);max-width:var(--maxw);margin:0 auto;}
-        .pal-colophon-top{display:flex;justify-content:space-between;align-items:flex-start;gap:32px;flex-wrap:wrap;padding-bottom:32px;border-bottom:1px solid var(--rule);}
-        .pal-colophon-word{font-family:var(--font-ed);font-weight:700;font-size:clamp(2.2rem,7vw,5rem);line-height:.85;letter-spacing:-.05em;text-transform:uppercase;color:var(--ink);}
-        .pal-colophon-word b{color:var(--red);}
-        .pal-colophon-cols{display:flex;gap:48px;flex-wrap:wrap;}
-        .pal-colophon-col{display:flex;flex-direction:column;gap:10px;}
-        .pal-colophon-col h4{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute);margin-bottom:4px;}
-        .pal-colophon-col a{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-soft);text-decoration:none;transition:color .2s;}
-        .pal-colophon-col a:hover{color:var(--red);}
-        .pal-colophon-bottom{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:28px;flex-wrap:wrap;}
-        .pal-colophon-copy{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.08em;color:var(--ink-mute);text-transform:uppercase;}
-
-        @keyframes pal-pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.85);}}
-
-        @media(max-width:900px){
-          .pal-root{--gutter:24px;}
-          .pal-hero-grid{grid-template-columns:1fr;gap:36px;}
-          .pal-flag{margin:0 auto;}
-          .pal-values{grid-template-columns:1fr;}
-          .pal-cta{grid-template-columns:1fr;gap:32px;}
-          .pal-nav-mid{display:none;}
-        }
-        @media(max-width:560px){
-          .pal-root{--gutter:18px;}
-          .pal-hero{padding-top:120px;}
-          .pal-headline{font-size:clamp(2.8rem,15vw,4.5rem);}
-          .pal-section{padding:80px 0;}
-          .pal-btn .pal-btn-label{display:none;}
-        }
-        @media(hover:none) and (pointer:coarse){
-          .pal-masthead{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--paper);}
-        }
-        @media(prefers-reduced-motion:reduce){.pal-root *,.pal-root *::before,.pal-root *::after{animation-duration:.01ms !important;transition-duration:.01ms !important;}}
-        .pal-root ::-webkit-scrollbar{width:5px;}
-        .pal-root ::-webkit-scrollbar-track{background:var(--paper);}
-        .pal-root ::-webkit-scrollbar-thumb{background:var(--rule-2);}
-      `}</style>
-
-      <div className="pal-lines" />
-      <div className="pal-glow" />
-      <div className="pal-vignette" />
-      <motion.div className="pal-scroll-bar" style={{ scaleX: progress }} />
-
-      {/* STRAP */}
-      <div className="pal-strap">
-        <div className="pal-strap-track">
-          {Array.from({ length: 2 }).map((_, k) => (
-            <span key={k} className="pal-strap-item">
-              {t("Free Palestine")}<span> </span>{t("Stand for Humanity")}<span> </span>{t("Justice · Dignity · Hope")}<span> </span>{t("Technology in Service of People")}<span> </span>{t("We Will Not Look Away")}
+    <div ref={rootRef} className="surface-canvas min-h-[100dvh] flex flex-col">
+      <main className="flex-1 mx-auto w-full max-w-[1360px] px-[clamp(16px,4vw,52px)] pt-20 pb-16 sm:pt-24 sm:pb-24 lg:pt-28 lg:pb-28">
+        {/* HERO HEADER */}
+        <PageHeader
+          breadcrumb={[
+            { label: t("Home"), href: "/" },
+            { label: t("Palestine") },
+          ]}
+          kicker={
+            <span className="text-pal-red font-semibold">
+              {t("Free Palestine")}
             </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="pal-content">
-        {/* HERO */}
-        <section className="pal-hero">
-          <div className="pal-hero-top">
-            <div className="pal-hero-issue">
-              <span className="pal-kicker">{t("Free Palestine")}</span>
-              <span className="pal-meta">{t("In Solidarity")}</span>
-              <span className="pal-meta">{t("Cairo · Egypt")}</span>
+          }
+          title={
+            <>
+              <span className="block">{t("Resilience")}</span>
+              <span className="block">
+                <span className="text-pal-red font-medium">
+                  {lang === "ar" ? "و" : "&"}
+                </span>{" "}
+                <span className="text-pal-green">{t("Solidarity")}</span>
+              </span>
+            </>
+          }
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <SpecChip>{t("In Solidarity")}</SpecChip>
+              <SpecChip>{t("Cairo · Egypt")}</SpecChip>
+              <SpecChip>{t("Est. Always")}</SpecChip>
             </div>
-            <span className="pal-meta">{t("Est. Always")}</span>
+          }
+        />
+
+        {/* MANIFESTO + FLAG SPECIMEN */}
+        <section
+          aria-label={t("In Solidarity")}
+          className="mt-10 sm:mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10 items-center"
+        >
+          <div className="lg:col-span-7 plate chamfer-md border border-seam/70 overflow-hidden">
+            <div aria-hidden="true" className="flex h-[3px] w-full">
+              <span className="w-[40%] bg-pal-red" />
+              <span className="w-[20%] bg-ink" />
+              <span className="w-[40%] bg-pal-green" />
+            </div>
+
+            <div className="p-6 sm:p-8 lg:p-10 text-start">
+              <p className="font-sans text-base sm:text-lg lg:text-xl leading-relaxed text-ink-dim">
+                {t(
+                  "We stand with the people of Palestine. Beyond the code we write, we believe technology should serve "
+                )}
+                <strong className="font-semibold text-ink">
+                  {t("humanity")}
+                </strong>
+                {t(
+                  " — that every voice deserves to be heard, every story remembered, and every future built on justice and peace."
+                )}
+              </p>
+
+              <div aria-hidden="true" className="my-6 h-px w-full bg-seam/60" />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <SpecChip>{t("Stand for Humanity")}</SpecChip>
+                <SpecChip>{t("Justice · Dignity · Hope")}</SpecChip>
+                <SpecChip>{t("Technology in Service of People")}</SpecChip>
+              </div>
+            </div>
           </div>
 
-          <div className="pal-hero-grid">
-            <div>
-              <motion.h1 className="pal-headline"
-                initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}>
-                <span>{t("Resilience")}</span>
-                <span className="accent">&amp;</span>
-                <span className="outline">{t("Solidarity")}</span>
-              </motion.h1>
-              <motion.p className="pal-manifesto"
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 0.3 }}>
-                {t("We stand with the people of Palestine. Beyond the code we write, we believe technology should serve ")}<strong>{t("humanity")}</strong>{t(" — that every voice deserves to be heard, every story remembered, and every future built on justice and peace.")}
-              </motion.p>
+          <div className="lg:col-span-5 plate-raised chamfer-lg border border-seam-strong/60 p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-3 border-b border-seam/50 pb-3">
+              <span className="font-sans text-[13px] font-semibold text-ink">
+                {t("State of Palestine")}
+              </span>
+              <span
+                lang="ar"
+                dir="rtl"
+                style={{
+                  fontFamily: "var(--font-kiln-arabic), system-ui, sans-serif",
+                }}
+                className="text-[13px] font-medium text-ink-dim"
+              >
+                فلسطين
+              </span>
             </div>
 
-            {/* FLAG */}
-            <motion.div className="pal-flag-wrap"
-              initial={{ opacity: 0, y: 40, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}>
-              <motion.div className="pal-flag"
-                animate={{ rotateX: [0, 4, 0, -3, 0], rotateY: [0, -3, 0, 3, 0] }}
-                transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}>
-                <div className="pal-flag-stripes">
-                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} style={{ originX: 0, background: "#000" }} />
-                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, delay: 0.45, ease: [0.16, 1, 0.3, 1] }} style={{ originX: 0, background: "#fff" }} />
-                  <motion.span initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, delay: 0.6, ease: [0.16, 1, 0.3, 1] }} style={{ originX: 0, background: "#007A3D" }} />
-                </div>
-                <motion.div
-                  initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1.1, delay: 0.85, ease: [0.16, 1, 0.3, 1] }}
-                  style={{ position: "absolute", inset: 0, width: "40%", background: "#CE1126", clipPath: "polygon(0 0, 100% 50%, 0 100%)", transformOrigin: "left" }}
+            <div
+              role="img"
+              aria-label={t("Palestinian flag")}
+              dir="ltr"
+              className="relative aspect-[5/3] w-full overflow-hidden chamfer-sm border border-seam-strong/70 bg-recess [contain:layout_style]"
+            >
+              <div className="absolute inset-0 flex flex-col">
+                <span
+                  data-flag-stripe
+                  className="flex-1 origin-left bg-[#000000]"
                 />
-                <div className="pal-shine" />
-                <motion.div className="pal-sweep"
-                  initial={{ x: "-140%" }} animate={{ x: "180%" }}
-                  transition={{ duration: 3.5, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }} />
-                <div className="pal-flag-caption"><span>{t("State of Palestine")}</span><span>فلسطين</span></div>
-              </motion.div>
-            </motion.div>
+                <span
+                  data-flag-stripe
+                  className="flex-1 origin-left bg-[#FFFFFF]"
+                />
+                <span
+                  data-flag-stripe
+                  className="flex-1 origin-left bg-[#007A3D]"
+                />
+              </div>
+              <div
+                data-flag-triangle
+                className="absolute inset-y-0 left-0 w-[40%] origin-left bg-[#CE1126]"
+                style={{ clipPath: "polygon(0 0, 100% 50%, 0 100%)" }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 46%, transparent 64%, rgba(0,0,0,0.08) 100%)",
+                }}
+              />
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-seam/50 pt-3">
+              <span className="font-sans text-xs font-medium text-ink-dim">
+                {t("We Will Not Look Away")}
+              </span>
+              <span aria-hidden="true" className="flex h-1.5 w-9 shrink-0">
+                <span className="w-[40%] bg-pal-red" />
+                <span className="w-[20%] bg-ink" />
+                <span className="w-[40%] bg-pal-green" />
+              </span>
+            </div>
           </div>
         </section>
 
         {/* VALUES */}
-        <section className="pal-section alt">
-          <div className="pal-wrap">
-            <div className="pal-sec-head">
-              <div className="pal-sec-index">§01</div>
-              <div className="pal-sec-head-r">
-                <div className="pal-sec-head-top"><span className="pal-kicker">{t("What We Stand For")}</span><div className="pal-rule" /></div>
-                <h2 className="pal-sec-title">{t("Three things we will never ")}<em>{t("compromise")}</em></h2>
-              </div>
+        <MachinedSeam
+          bench="01"
+          label={t("What We Stand For")}
+          className="mt-16 sm:mt-20"
+        />
+
+        <section
+          aria-labelledby="values-heading"
+          className="mt-10 sm:mt-14"
+        >
+          <div className="text-start">
+            <div className="inline-flex items-center gap-2.5 font-sans text-sm font-semibold text-ink-dim">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-5 shrink-0 bg-pal-red"
+              />
+              <span>{t("What We Stand For")}</span>
             </div>
-            <Reveal calm stagger={0.08} className="pal-values">
-              {values.map((v) => (
-                <div key={v.title} className="pal-card" style={{ ["--card-color" as string]: v.color }}>
-                  <div className="pal-card-idx">{v.index}</div>
-                  <div className="pal-card-bar" />
-                  <div className="pal-card-title">{t(v.title)}</div>
-                  <p className="pal-card-body">{t(v.body)}</p>
+            <h2
+              id="values-heading"
+              className="mt-3 text-kiln-l font-display font-bold text-ink"
+            >
+              {t("Three things we will never ")}
+              <span className="text-pal-red">{t("compromise")}</span>
+            </h2>
+          </div>
+
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
+            {VALUES.map((v) => (
+              <article
+                key={v.title}
+                data-reveal
+                className="plate chamfer-md border border-seam/70 p-6 sm:p-8 flex flex-col justify-between gap-6 transition-colors duration-200 hover:bg-recess/70 motion-reduce:transition-none"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-4">
+                    <DataToken>{v.index}</DataToken>
+                    <span
+                      aria-hidden="true"
+                      className={`h-[3px] w-12 ${v.barClass}`}
+                    />
+                  </div>
+
+                  <div
+                    className={`mt-6 border-s-2 ${v.borderClass} ps-4 text-start`}
+                  >
+                    <h3 className="text-kiln-m font-display font-bold text-ink">
+                      {t(v.title)}
+                    </h3>
+                    <p className="mt-3 font-sans text-[15.5px] leading-relaxed text-ink-dim">
+                      {t(v.body)}
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </Reveal>
+
+                <div className="flex items-center justify-between border-t border-seam/40 pt-4">
+                  <span
+                    aria-hidden="true"
+                    className="engraved-numeral text-3xl sm:text-4xl"
+                  >
+                    {v.index}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`h-2 w-2 ${v.barClass}`}
+                  />
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
         {/* QUOTE */}
-        <section className="pal-quote">
-          <Reveal calm>
-            <p className="pal-quote-text">
-              &ldquo;{t("To exist is to resist. We build so that every ")}<b>{t("story is remembered")}</b>.&rdquo;
-            </p>
-          </Reveal>
-          <span className="pal-quote-by">{t("— MEGA Devs · In Solidarity")}</span>
+        <section
+          aria-label={t("Solidarity quote")}
+          data-reveal
+          className="mt-16 [contain:layout_style] sm:mt-20"
+        >
+          <figure className="plate-recess chamfer-lg border border-seam/60 overflow-hidden">
+            <div aria-hidden="true" className="flex h-[3px] w-full">
+              <span className="w-[40%] bg-pal-red" />
+              <span className="w-[20%] bg-ink" />
+              <span className="w-[40%] bg-pal-green" />
+            </div>
+            <div className="px-6 py-12 sm:px-12 sm:py-16 text-center">
+              <blockquote className="mx-auto max-w-[26ch] text-kiln-l font-display font-medium text-ink">
+                &ldquo;{t("To exist is to resist. We build so that every ")}
+                <span className="font-bold text-pal-red">
+                  {t("story is remembered")}
+                </span>
+                .&rdquo;
+              </blockquote>
+              <figcaption className="mt-5 font-sans text-sm font-semibold text-ink-dim">
+                {t("— MEGA Devs · In Solidarity")}
+              </figcaption>
+            </div>
+          </figure>
         </section>
 
-        {/* CTA */}
-        <section className="pal-section">
-          <div className="pal-wrap">
-            <div className="pal-sec-head">
-              <div className="pal-sec-index">§02</div>
-              <div className="pal-sec-head-r">
-                <div className="pal-sec-head-top"><span className="pal-kicker">{t("Take Action")}</span><div className="pal-rule" /></div>
-                <h2 className="pal-sec-title">{t("Raise your voice. Build with ")}<em>{t("purpose")}</em></h2>
-              </div>
+        {/* TAKE ACTION */}
+        <MachinedSeam
+          bench="02"
+          label={t("Take Action")}
+          className="mt-16 sm:mt-20"
+        />
+
+        <section
+          aria-labelledby="action-heading"
+          className="mt-10 sm:mt-14"
+        >
+          <div className="text-start">
+            <div className="inline-flex items-center gap-2.5 font-sans text-sm font-semibold text-ink-dim">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-5 shrink-0 bg-pal-green"
+              />
+              <span>{t("Take Action")}</span>
             </div>
-            <div className="pal-cta-flagline" />
-            <div className="pal-cta" style={{ marginTop: 40 }}>
-              <div>
-                <h3 className="pal-cta-title">{t("Every voice counts")}</h3>
-                <p className="pal-cta-sub">{t("Join the movement and share your solidarity. Amplify the stories that must not be forgotten.")}</p>
+            <h2
+              id="action-heading"
+              className="mt-3 text-kiln-l font-display font-bold text-ink"
+            >
+              {t("Raise your voice. Build with ")}
+              <span className="text-pal-green">{t("purpose")}</span>
+            </h2>
+          </div>
+
+          <div
+            data-reveal
+            className="mt-8 plate-raised chamfer-lg border border-seam/70 overflow-hidden"
+          >
+            <div aria-hidden="true" className="flex h-[4px] w-full">
+              <span className="w-[40%] bg-pal-red" />
+              <span className="w-[20%] bg-ink" />
+              <span className="w-[40%] bg-pal-green" />
+            </div>
+
+            <div className="p-5 sm:p-10 lg:p-12 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+              <div className="max-w-[46ch] space-y-3 text-start">
+                <h3 className="text-kiln-m font-display font-bold text-ink">
+                  {t("Every voice counts")}
+                </h3>
+                <p className="font-sans text-base leading-relaxed text-ink-dim">
+                  {t(
+                    "Join the movement and share your solidarity. Amplify the stories that must not be forgotten."
+                  )}
+                </p>
               </div>
-              <motion.div
-                className="pal-hashtag" whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
-                <span className="pal-hashtag-sweep" />
-                #build_with_palestine
-              </motion.div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                <MagneticDetent strength={6}>
+                  <KilnButton
+                    variant="outline"
+                    size="lg"
+                    cursor="copy"
+                    onClick={handleCopyTag}
+                    aria-label={t("Copy solidarity tag")}
+                    className="max-w-full px-4 sm:px-7 gap-2.5 sm:gap-3"
+                  >
+                    <span className="kiln-data font-bold text-[13.5px] sm:text-base">
+                      #build_with_palestine
+                    </span>
+                    {copied ? (
+                      <FiCheck aria-hidden="true" />
+                    ) : (
+                      <FiCopy aria-hidden="true" />
+                    )}
+                  </KilnButton>
+                </MagneticDetent>
+              </div>
             </div>
           </div>
         </section>
+      </main>
 
-        {/* MARQUEE DIVIDER */}
-        <div className="pal-mq">
-          <div className="pal-mq-track">
-            {Array.from({ length: 2 }).map((_, k) => (
-              <span key={k} className="pal-mq-item">{t("Free Palestine")} <b>✦</b> {t("Stand for Humanity")} <b>✦</b></span>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* COLOPHON */}
-      <footer className="pal-colophon">
-        <div className="pal-colophon-top">
-          <div className="pal-colophon-word">MEGA<b>·</b>DEVS</div>
-          <div className="pal-colophon-cols">
-            <div className="pal-colophon-col">
-              <h4>{t("Navigate")}</h4>
-              <Link href="/">{t("Home")}</Link>
-              <Link href="/works">{t("Works")}</Link>
-              <Link href="/history">{t("Our Story")}</Link>
-            </div>
-            <div className="pal-colophon-col">
-              <h4>{t("Stand With")}</h4>
-              <span>#build_with_palestine</span>
-              <Link href="/">{t("Standing for humanity")}</Link>
-            </div>
-          </div>
-        </div>
-        <div className="pal-colophon-bottom">
-          <span className="pal-colophon-copy">© {new Date().getFullYear()} {t("MEGA Devs · Standing for humanity")}</span>
-          <span className="pal-colophon-copy">{t("Justice · Dignity · Hope")}</span>
-        </div>
-      </footer>
+      <SiteFooter />
+      <KilnToast message={toastMessage} />
     </div>
   );
 }

@@ -1,18 +1,16 @@
 "use client";
 
 import { useState, useEffect, useDeferredValue } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { collection, doc, getDoc, query, where, getDocs } from "firebase/firestore";
 // Firebase storage imports removed for Cloudinary
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { db, auth } from "../../lib/firebase";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import PremiumProfileCard from "../components/PremiumProfileCard";
-import LiquidGlass from "../components/LiquidGlass";
 import ProProfile from "../components/ProProfile";
 import { useLang } from "../lib/i18n";
-import { SquareArrowRightUpIcon, CheckCircleIcon, AltArrowDownIcon, GalleryIcon } from "@solar-icons/react/linear";
 import { cleanSlug, isReservedSlug } from "../lib/reserved";
 import { addQuotaWrite, newBatch } from "../lib/rateLimit";
 import "./dashboard.css";
@@ -315,9 +313,10 @@ export default function DashboardPage() {
       setFormData((f) => ({ ...f, subdomain: cleanSubdomain }));
       setIsEditing(true);
       setSuccess(true);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Firebase Error:", err);
-      setError(err.message || "Failed to create profile. Make sure your Firestore database is created and rules allow writes.");
+      const msg = err instanceof Error ? err.message : "";
+      setError(msg || "Failed to create profile. Make sure your Firestore database is created and rules allow writes.");
     }
     setIsSubmitting(false);
   };
@@ -384,28 +383,24 @@ export default function DashboardPage() {
 
   return (
     <div className="create-root">
-      {/* BG LAYERS */}
-      <div className="bg-grid" />
-      <div className="bg-glow" />
-
       {/* CONTENT */}
       <div className="content">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
 
           {/* DASH ACTIONS */}
           <div className="dash-actions">
             {isLive && (
-              <a href={`/${formData.subdomain.toLowerCase()}`} target="_blank" rel="noopener noreferrer" className="back-btn"><SquareArrowRightUpIcon size={14} className="icon-mirror" /> {t("View Live Site")}</a>
+              <a href={`/${formData.subdomain.toLowerCase()}`} target="_blank" rel="noopener noreferrer" className="back-btn">{t("↗ View Live Site")}</a>
             )}
-            <Link href="/builder" className="back-btn">{t("🎨 Website Builder")}</Link>
-            <button className="theme-btn" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
+            <Link href="/builder" className="back-btn">{t("Website Builder")}</Link>
+            <button type="button" className="theme-btn" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
           </div>
 
           {/* DASH HEADER */}
           <div className="dash-header">
             <div>
               <div className="dash-eyebrow">
-                <span className="dash-eyebrow-dot" />
+                <span aria-hidden="true" className="dash-eyebrow-bar" />
                 <span>{isEditing ? t("Editing Profile") : t("New Profile")}</span>
               </div>
               <h1 className="title">{isEditing ? t("Edit Your") : t("Create Your")} <em>{t("Profile")}</em></h1>
@@ -419,57 +414,28 @@ export default function DashboardPage() {
                 </span>
                 <div className="status-url">{(formData.subdomain || "yourname").toLowerCase()}.megadevs.site</div>
                 <button type="button" className="copy-btn" onClick={handleCopyLink}>
-                  {copiedLink ? <>{t("Copied")} <CheckCircleIcon size={14} /></> : t("Copy Link")}
+                  {copiedLink ? t("Copied ✓") : t("Copy Link")}
                 </button>
               </div>
             )}
           </div>
 
           {/* ── PRO DESIGN BANNER (always visible) ── */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "16px",
-              flexWrap: "wrap",
-              margin: "20px 0",
-              padding: "18px 22px",
-              borderRadius: "18px",
-              background: formData.proDesign
-                ? "linear-gradient(120deg, rgba(167,139,250,0.18), rgba(94,234,212,0.10))"
-                : "rgba(255,255,255,0.04)",
-              border: `1px solid ${formData.proDesign ? "rgba(167,139,250,0.55)" : "rgba(255,255,255,0.1)"}`,
-              transition: "all 0.3s ease",
-            }}
-          >
-            <div style={{ maxWidth: "560px" }}>
-              <div style={{ fontSize: "1.05rem", fontWeight: 700, marginBottom: "4px" }}>
-                ⚡ {t("Pro Design")} {formData.proDesign ? t("· ON") : ""}
+          <div className={`pro-banner ${formData.proDesign ? "is-on" : ""}`}>
+            <div className="pro-banner-copy">
+              <div className="pro-banner-title">
+                {t("Pro Design")} {formData.proDesign ? t("· ON") : ""}
               </div>
-              <div style={{ fontSize: "0.85rem", opacity: 0.8, lineHeight: 1.5 }}>
+              <div className="pro-banner-desc">
                 {t("Replace your whole page with the cinematic portfolio layout — aurora background, parallax hero & tilt link grid. Uses your name, role, photo & links.")}
               </div>
             </div>
             <button
               type="button"
+              className={`pro-toggle-btn ${formData.proDesign ? "is-on" : ""}`}
               onClick={() => setFormData((f) => ({ ...f, proDesign: !f.proDesign }))}
-              style={{
-                flexShrink: 0,
-                cursor: "pointer",
-                padding: "12px 24px",
-                borderRadius: "999px",
-                fontWeight: 700,
-                fontSize: "0.9rem",
-                border: "none",
-                color: formData.proDesign ? "#0a0714" : "#fff",
-                background: formData.proDesign
-                  ? "linear-gradient(120deg, #a78bfa, #5eead4)"
-                  : "rgba(255,255,255,0.1)",
-                transition: "all 0.3s ease",
-              }}
             >
-              {formData.proDesign ? <><CheckCircleIcon size={14} /> {t("Enabled — Turn Off")}</> : t("Enable Pro Design")}
+              {formData.proDesign ? t("✓ Enabled — Turn Off") : t("Enable Pro Design")}
             </button>
           </div>
 
@@ -498,7 +464,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Basics")}</div>
                     <div className="form-section-desc">{t("Your identity on the network")}</div>
                   </div>
-                  <span className="form-section-chevron"><AltArrowDownIcon size={16} /></span>
+                  <span className="form-section-chevron">▾</span>
                 </button>
                 <CollapseBody open={openSections["01"]}>
 
@@ -548,7 +514,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Profile Photo")}</div>
                     <div className="form-section-desc">{t("Shown on your avatar ring")}</div>
                   </div>
-                  <span className="form-section-chevron"><AltArrowDownIcon size={16} /></span>
+                  <span className="form-section-chevron">▾</span>
                 </button>
                 <CollapseBody open={openSections["02"]}>
 
@@ -588,7 +554,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Social Links")}</div>
                     <div className="form-section-desc">{t("Where people can reach you")}</div>
                   </div>
-                  <span className="form-section-chevron"><AltArrowDownIcon size={16} /></span>
+                  <span className="form-section-chevron">▾</span>
                 </button>
                 <CollapseBody open={openSections["03"]}>
 
@@ -652,7 +618,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Appearance")}</div>
                     <div className="form-section-desc">{t("Background, accent color & effects")}</div>
                   </div>
-                  <span className="form-section-chevron"><AltArrowDownIcon size={16} /></span>
+                  <span className="form-section-chevron">▾</span>
                 </button>
                 <CollapseBody open={openSections["04"]}>
 
@@ -716,7 +682,7 @@ export default function DashboardPage() {
                           </>
                         ) : (
                           <>
-                            <div style={{ marginBottom: "8px" }}><GalleryIcon size={32} /></div>
+                            <div style={{ fontSize: "2rem", marginBottom: "8px" }}>🖼️</div>
                             <span style={{ fontSize: "0.9rem" }}>{t("Drag & drop a background image, or click to browse")}</span>
                           </>
                         )}
@@ -755,7 +721,7 @@ export default function DashboardPage() {
                     checked={formData.cursorSpotlight}
                     onChange={handleChange}
                   />
-                  <label htmlFor="cursorSpotlight">Cursor Spotlight (Glow follows the visitor's mouse)</label>
+                  <label htmlFor="cursorSpotlight">Cursor Spotlight (Glow follows the visitor&apos;s mouse)</label>
                 </div>
 
                 <div className="toggle-row">
@@ -899,7 +865,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Custom Links")}</div>
                     <div className="form-section-desc">{t("Add anything — LinkedIn, portfolio, anything else")}</div>
                   </div>
-                  <span className="form-section-chevron"><AltArrowDownIcon size={16} /></span>
+                  <span className="form-section-chevron">▾</span>
                 </button>
                 <CollapseBody open={openSections["05"]}>
 
@@ -954,11 +920,11 @@ export default function DashboardPage() {
                   </div>
                   <button type="button" className="preview-refresh" onClick={() => setPreviewKey((key) => key + 1)} title={t("Restart preview animations")}>↻</button>
                 </div>
-                <LiquidGlass className="browser-chrome" variant="floating" radius={12}>
+                <div className="browser-chrome glass-panel">
                   <div className="browser-dots"><span /><span /><span /></div>
                   <div className="browser-url">{(formData.subdomain || "yourname").toLowerCase()}.megadevs.site</div>
-                  {isLive && <a className="preview-open" href={`https://${formData.subdomain.toLowerCase()}.megadevs.site`} target="_blank" rel="noopener noreferrer"><SquareArrowRightUpIcon size={14} className="icon-mirror" /></a>}
-                </LiquidGlass>
+                  {isLive && <a className="preview-open" href={`https://${formData.subdomain.toLowerCase()}.megadevs.site`} target="_blank" rel="noopener noreferrer">↗</a>}
+                </div>
                 <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
                   {formData.proDesign ? (
                     deferredPreviewProfile.name ? (
@@ -1011,14 +977,14 @@ export default function DashboardPage() {
           </div>
 
           {/* ── SAVE BAR ── */}
-          <LiquidGlass className="save-bar" variant="floating" radius={16}>
+          <div className="save-bar glass-panel">
             <div className="save-bar-info">
               {isSubmitting ? t("Saving changes...") : isEditing ? t("Editing existing profile") : t("Ready to launch")}
             </div>
             <button type="submit" form="profile-form" className="submit-btn" disabled={isSubmitting}>
               {isSubmitting ? t("Saving...") : (isEditing ? t("Save Changes") : t("Launch Profile 🚀"))}
             </button>
-          </LiquidGlass>
+          </div>
         </motion.div>
       </div>
     </div>

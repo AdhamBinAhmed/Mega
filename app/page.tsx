@@ -1,581 +1,106 @@
+// app/page.tsx
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
+import { gsap, ScrollTrigger, useGSAP, registerGsap } from "./lib/gsap";
+import { setBench, setScrollProgress } from "./lib/bench-store";
 import { useLang } from "./lib/i18n";
-import { ArrowRightIcon, ArrowRightUpIcon, AddCircleIcon } from "@solar-icons/react/linear";
-import { GitHubLogo, TelegramLogo } from "./components/icons/brand";
-import LiquidGlass from "./components/LiquidGlass";
-import HeroHeadline from "./components/hero/HeroHeadline";
-import StartNowButton from "./components/hero/StartNowButton";
-import StartProjectButton from "./components/hero/StartProjectButton";
-import StackLoop from "./components/StackLoop";
-import Reveal from "./components/Reveal";
-import Spotlight from "./components/Spotlight";
-import NewEraSection from "./components/launch/NewEraSection";
-import LaunchPill from "./components/launch/LaunchPill";
-import "./page.css";
-
-// ─── DATA ─────────────────────────────────────────────────────────────────────
-
-const developers = [
-  {
-    name: "Adham Ahmed",
-    role: "Frontend, ROM & Web Developer",
-    telegram: "https://t.me/llxcd_EG",
-    github: "https://github.com/AdhamBinAhmed",
-    image: "/developers/ahmed.jpg",
-    tag: "Founder",
-  },
-  {
-    name: "Seif El-Din Ismail",
-    role: "Full Stack & Root Developer",
-    telegram: "https://t.me/X_oEG",
-    github: "https://github.com/QOS3",
-    image: "/developers/seif.jpg",
-    tag: "CTO",
-  },
-];
-
-const services = [
-  {
-    num: "01",
-    title: "Web Engineering",
-    sub: "Frontend · Backend · Edge",
-    desc: "Pixel-perfect frontends backed by bulletproof APIs. We obsess over load times, core web vitals, and the details that separate good from great.",
-    metric: "47ms",
-    metricLabel: "avg. deploy time",
-  },
-  {
-    num: "02",
-    title: "Android ROMs",
-    sub: "Kernel · AOSP · OEM",
-    desc: "Custom kernels with hand-tuned governors, debloated system images, and minimal UI overlays. Real performance, not benchmarks.",
-    metric: "12s",
-    metricLabel: "cold boot time",
-  },
-  {
-    num: "03",
-    title: "Backend Architecture",
-    sub: "APIs · Infra · Databases",
-    desc: "Systems engineered to grow. From 10 users to 10 million — horizontal scaling, zero-downtime deploys, and 99.9% uptime SLAs.",
-    metric: "847d",
-    metricLabel: "longest uptime",
-  },
-  {
-    num: "04",
-    title: "AI & ML Systems",
-    sub: "Training · Inference · Pipelines",
-    desc: "Models that ship to production, not stay in notebooks. Fast inference, clean pipelines, and accuracy numbers that mean something.",
-    metric: "94.2%",
-    metricLabel: "production accuracy",
-  },
-];
-
-const works = [
-  {
-    num: "01",
-    title: "DevMega",
-    category: "Developer Tools",
-    year: "2026",
-    tags: ["Next.js", "Privacy-first", "Client-side", "Free"],
-    status: "Live",
-    link: "https://dev.megadevs.site",
-  },
-  {
-    num: "02",
-    title: "MEGA ROM",
-    category: "Android ROM",
-    year: "2023",
-    tags: ["Android", "C++", "Kernel", "AOSP"],
-    status: "Live",
-    link: "https://roms.megadevs.site/",
-  },
-  {
-    num: "03",
-    title: "Asseli",
-    category: "Brand & E-Commerce",
-    year: "2025",
-    tags: ["Next.js", "Tailwind", "Framer Motion", "Vercel"],
-    status: "Live",
-    link: "https://asseli.vercel.app",
-  },
-  {
-    num: "04",
-    title: "SentinelAI",
-    category: "AI System",
-    year: "2024",
-    tags: ["Python", "PyTorch", "FastAPI", "Docker"],
-    status: "Private",
-    link: "#works",
-  },
-  {
-    num: "05",
-    title: "DevPanel",
-    category: "Backend",
-    year: "2024",
-    tags: ["Node.js", "WebSockets", "Linux", "Nginx"],
-    status: "Private",
-    link: "#works",
-  },
-];
-
-const stats = [
-  { value: "847d", label: "Max Uptime" },
-  { value: "4+", label: "Live Products" },
-  { value: "<24h", label: "Response Time" },
-  { value: "2x", label: "Dev Team" },
-];
-
-const techStack = [
-  { name: "Next.js", cat: "Framework" },
-  { name: "React", cat: "UI" },
-  { name: "Python", cat: "Lang" },
-  { name: "C++", cat: "System" },
-  { name: "Arch Linux", cat: "OS" },
-  { name: "Android ROMs", cat: "Platform" },
-  { name: "TailwindCSS", cat: "Styling" },
-  { name: "PostgreSQL", cat: "DB" },
-  { name: "Docker", cat: "Infra" },
-  { name: "PyTorch", cat: "ML" },
-  { name: "Node.js", cat: "Runtime" },
-  { name: "Nginx", cat: "Server" },
-];
-
-const process = [
-  { num: "01", title: "Discover", desc: "A technical audit that maps your requirements, constraints, and existing systems before we write a line of code." },
-  { num: "02", title: "Build", desc: "Tight sprints, daily commits, and a shared staging environment so you watch the product take shape in real time." },
-  { num: "03", title: "Ship", desc: "Zero-downtime deploys, automated rollbacks, and a launch checklist covering performance, security, and monitoring." },
-  { num: "04", title: "Support", desc: "Post-launch we stay on-call for bug fixes, scaling advice, and whatever's next on your roadmap." },
-];
-
-const faqs = [
-  { q: "How fast can you start a new project?", a: "Most engagements kick off within 48 hours of a signed scope — we keep our roster small on purpose so there's no queue." },
-  { q: "Do you work with existing codebases?", a: "Yes. We regularly inherit legacy stacks, audit them first, then plan incremental refactors instead of risky rewrites." },
-  { q: "What's your typical engagement length?", a: "Anywhere from a two-week sprint to an open-ended retainer. We scope in phases so you're never locked into more than you need." },
-  { q: "Can you handle both the app and the infrastructure?", a: "Yes — frontend, backend, deployment, CI/CD, and monitoring. One team, one point of contact." },
-];
-
-// Navigation — powers the ⌘ command palette and the mobile drawer.
-const nav = [
-  { l: "Services", h: "#services" },
-  { l: "Process", h: "#process" },
-  { l: "Works", h: "/works" },
-  { l: "Our Story", h: "/history" },
-  { l: "Stack", h: "#stack" },
-  { l: "FAQ", h: "#faq" },
-  { l: "Team", h: "#developers" },
-  { l: "Contact", h: "#contact" },
-];
-
-
-// Isolated so the 1-second tick re-renders this span only — previously the
-// clock state lived in Home and re-rendered the entire page every second.
-function LocalClock() {
-  const [now, setNow] = useState("");
-  useEffect(() => {
-    const update = () =>
-      setNow(
-        new Date().toLocaleString("en-GB", {
-          timeZone: "Africa/Cairo",
-          hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true,
-        })
-      );
-    update();
-    const iv = setInterval(update, 1000);
-    return () => clearInterval(iv);
-  }, []);
-  return <>{now}</>;
-}
-
-// ─── COMPONENT ────────────────────────────────────────────────────────────────
+import { SiteFooter } from "./components/kiln";
+import HeroBench from "./components/home/HeroBench";
+import CapabilitiesBench from "./components/home/CapabilitiesBench";
+import ProcessBench from "./components/home/ProcessBench";
+import WorksBench from "./components/home/WorksBench";
+import StackFaqBench from "./components/home/StackFaqBench";
+import DispatchBench from "./components/home/DispatchBench";
 
 export default function Home() {
-  const { t } = useLang();
-  const [isMobile, setIsMobile] = useState(false);
-  const [activeSection, setActiveSection] = useState("");
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { dir } = useLang();
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const heroRef = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll();
-  const heroOpacityRaw = useTransform(scrollYProgress, [0, 0.16], [1, 0]);
-  const heroYRaw = useTransform(scrollYProgress, [0, 0.16], [0, -50]);
-  // On phones the hero is static, so the transforms are never applied — but
-  // feeding them keeps a scroll subscription alive for nothing.
-  const heroOpacity = isMobile ? 1 : heroOpacityRaw;
-  const heroY = isMobile ? 0 : heroYRaw;
+  useGSAP(
+    () => {
+      registerGsap();
+      const root = rootRef.current;
+      if (!root) return;
+
+      if (window.scrollY <= 1) {
+        setBench("01", 0);
+      }
+
+      // Drive global scroll progress into bench-store (zero React state per frame)
+      ScrollTrigger.create({
+        trigger: root,
+        start: "top top",
+        end: "bottom bottom",
+        refreshPriority: -1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          setScrollProgress(self.progress);
+        },
+        onRefresh: (self) => {
+          setScrollProgress(self.progress);
+        },
+      });
+
+      // Track active Fabrication Line bench (01..06) for OscillographRail + MercuryCanvas uZone
+      const benches = gsap.utils.toArray<HTMLElement>("[data-bench]", root);
+      benches.forEach((el, idx) => {
+        const id = el.dataset.bench || String(idx + 1).padStart(2, "0");
+        const nextEl = benches[idx + 1];
+        ScrollTrigger.create({
+          trigger: el,
+          start: "top 45%",
+          endTrigger: nextEl ?? root,
+          end: nextEl ? "top 45%" : "bottom top",
+          refreshPriority: -1,
+          invalidateOnRefresh: true,
+          onEnter: () => setBench(id, idx),
+          onEnterBack: () => setBench(id, idx),
+          onToggle: (self) => {
+            if (self.isActive) setBench(id, idx);
+          },
+          onRefresh: (self) => {
+            if (self.isActive) setBench(id, idx);
+          },
+        });
+      });
+
+      ScrollTrigger.sort();
+    },
+    { scope: rootRef, dependencies: [dir], revertOnUpdate: true }
+  );
+
+  // One-time ScrollTrigger refresh after fonts load. No per-frame rAF loop:
+  // calling ScrollTrigger.sort()/refresh() every frame forced full layout
+  // measurement (layout thrash) on every frame. ScrollTriggers are created
+  // and driven by onUpdate/onEnter callbacks inside useGSAP above.
+  useEffect(() => {
+    const fontsReady = document.fonts?.ready;
+    if (fontsReady) {
+      fontsReady.then(() => {
+        ScrollTrigger.refresh();
+      });
+    }
+  }, [dir]);
 
   useEffect(() => {
-    const mq = window.matchMedia("(hover: none) and (pointer: coarse)");
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    return () => {
+      setBench("01", 0);
+      setScrollProgress(0);
+    };
   }, []);
-
-  useEffect(() => {
-    const ids = nav.filter((n) => n.h.startsWith("#")).map((n) => n.h.slice(1));
-    const sections = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
-    if (!sections.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => { if (entry.isIntersecting) setActiveSection(entry.target.id); });
-      },
-      { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
-    );
-    sections.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
-  const sectionLabels: Record<string, string> = {
-    services: "Services",
-    process: "Process",
-      works: "Works",
-    stack: "Stack",
-    faq: "FAQ",
-    developers: "Team",
-    contact: "Contact",
-  };
-  const activeLabel = sectionLabels[activeSection] ?? "MEGA · Devs";
 
   return (
-    <div className="root">
-      {/* Driven as a motion value: framer writes the transform directly, no re-render per frame. */}
-      <motion.div className="scroll-bar" style={{ scaleX: scrollYProgress }} />
-
-      {/* FIXED SIDE-RAIL */}
-      <div className="side-rail" aria-hidden="true">
-        <span className="side-rail-txt mark">{t(activeLabel)}</span>
-        <div className="side-rail-line" />
-      </div>
-
-      {/* BG — simplified: just noise + one soft glow */}
-      <div className="paper-glow" />
-      <div className="noise" />
-
-      {/* ═══ HERO ═══ */}
-      <motion.section className="hero" ref={heroRef} style={{ opacity: heroOpacity, y: heroY }}>
-        <div className="hero-top">
-          <div className="hero-issue">
-            <span className="kicker">MEGA Devs</span>
-            <span className="meta">{t("Cairo, Egypt")}</span>
-          </div>
-          <span className="meta">{t("Est. 2022")}</span>
-        </div>
-
-        <LaunchPill />
-
-        <HeroHeadline />
-
-        <div className="hero-mid">
-          <motion.p className="hero-dek" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}>
-            {t("Two engineers from Cairo building ")}<strong>{t("high-performance web apps")}</strong>{t(", custom Android ROMs, and production-grade AI systems for clients across the Middle East and beyond.")}
-          </motion.p>
-          <motion.div className="hero-cta" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.4 }}>
-            <StartProjectButton />
-            <Link href="/works" className="btn-line"><span>{t("Our Works")}</span></Link>
-          </motion.div>
-          <motion.div className="hero-promo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.45 }}>
-            <span className="promo-text">{t("Make your first free portfolio website online")}</span>
-            <StartNowButton />
-          </motion.div>
-        </div>
-
-        <motion.div className="hero-status" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.5 }}>
-          <div className="meta"><span className="status-live" />{t("Systems Nominal")}</div>
-          <div className="meta">{t("Cairo")} · <LocalClock /></div>
-        </motion.div>
-      </motion.section>
-
-      {/* ═══ TICKER ═══ */}
-      <div className="ticker">
-        <div className="ticker-track">
-          {[...techStack, ...techStack].map((t, i) => (
-            <span key={`${t.name}-${i}`} className="ticker-item">{t.name}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* ═══ STATS ═══ */}
-      <Reveal stagger={0.08} className="stats">
-        {stats.map((s) => (
-          <div key={s.label} className="stat">
-            <div className="stat-num">{s.value}</div>
-            <div className="stat-label">{t(s.label)}</div>
-          </div>
-        ))}
-      </Reveal>
-
-      {/* ═══ LAUNCH ═══ (replaces the DevMega ad slot) */}
-      <NewEraSection />
-
-
-      {/* ═══ SERVICES ═══ */}
-      <section id="services" className="section">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("What We Do")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Services that ")}<em>{t("scale")}</em></h2>
-            </div>
-          </div>
-          <Reveal stagger={0.08} className="svc-list">
-            {services.map((s) => (
-              <a key={s.num} href="#contact" className="svc">
-                <span className="svc-num">{s.num}</span>
-                <div>
-                  <div className="svc-name">{t(s.title)}</div>
-                  <div className="svc-sub">{t(s.sub)}</div>
-                </div>
-                <div className="svc-desc">{t(s.desc)}</div>
-                <div className="svc-metric">
-                  <span className="svc-metric-val">{s.metric}</span>
-                  <span className="svc-metric-lab">{t(s.metricLabel)}</span>
-                  <span className="svc-arrow"><ArrowRightUpIcon size={16} className="icon-mirror" /></span>
-                </div>
-              </a>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ═══ PROCESS ═══ */}
-      <section id="process" className="section alt">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("How We Work")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Built for ")}<em>{t("momentum")}</em></h2>
-            </div>
-          </div>
-          <Reveal stagger={0.08} className="proc-grid">
-            {process.map((p) => (
-              <div key={p.num} className="proc">
-                <div className="proc-num">{p.num}</div>
-                <div className="proc-title">{t(p.title)}</div>
-                <div className="proc-desc">{t(p.desc)}</div>
-              </div>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ═══ WORKS ═══ */}
-      <section id="works" className="section">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("Portfolio")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Things we've ")}<em>{t("shipped")}</em></h2>
-            </div>
-          </div>
-          <Reveal stagger={0.08}>
-            {works.map((w) => (
-              <a key={w.num} href={w.link}
-                target={w.link.startsWith("http") ? "_blank" : undefined}
-                rel={w.link.startsWith("http") ? "noopener noreferrer" : undefined}
-                className="work">
-                <div>
-                  <div className="work-cat">{t(w.category)}</div>
-                  <div className="work-title">{w.title}</div>
-                  <div className="work-tags">{w.tags.map((tag) => <span key={tag} className="work-tag">{tag}</span>)}</div>
-                </div>
-                <span className="work-year">{w.year}</span>
-                <span className={`work-status ${w.status.toLowerCase()}`}>{t(w.status)}</span>
-              </a>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ═══ STACK ═══ */}
-      <section id="stack" className="section alt">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("Tech Stack")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Our ")}<em>{t("tools")}</em></h2>
-            </div>
-          </div>
-          <div className="stack">
-            <div>
-              <h3 className="stack-title">{t("Built for modern stacks")}</h3>
-              <div className="stack-meta">
-                {[
-                  { k: "Languages", v: "JavaScript, Python, C++" },
-                  { k: "Runtime", v: "Linux, Android, Edge" },
-                  { k: "Frameworks", v: "Next.js, React, FastAPI" },
-                  { k: "Databases", v: "PostgreSQL, Redis, SQLite" },
-                ].map((m) => (
-                  <div key={m.k} className="stack-meta-row">
-                    <span className="stack-meta-k">{t(m.k)}</span>
-                    <span className="stack-meta-v">{t(m.v)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <StackLoop />
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ FAQ ═══ */}
-      <section id="faq" className="section">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("Questions")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Frequently ")}<em>{t("asked")}</em></h2>
-            </div>
-          </div>
-          <Reveal stagger={0.08} className="faq">
-            {faqs.map((f, i) => (
-              <div key={f.q} className="faq-item">
-                <button className="faq-q" onClick={() => setOpenFaq(openFaq === i ? null : i)} aria-expanded={openFaq === i}>
-                  <span>{t(f.q)}</span>
-                  <span className={`faq-icon${openFaq === i ? " open" : ""}`}><AddCircleIcon size={18} /></span>
-                </button>
-                <AnimatePresence initial={false}>
-                  {openFaq === i && (
-                    <motion.div className="faq-a" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-                      <div className="faq-a-inner">{t(f.a)}</div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ))}
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ═══ TEAM ═══ */}
-      <section id="developers" className="section alt">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("The Team")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Meet the ")}<em>{t("engineers")}</em></h2>
-            </div>
-          </div>
-          <Spotlight className="spot-host"><Reveal stagger={0.08} className="team-grid">
-            {developers.map((d, i) => (
-              <div key={d.name} className="dev">
-                <span className="dev-bg-num">0{i + 1}</span>
-                <div className="dev-top">
-                  <span className="dev-tag">{t(d.tag)}</span>
-                  <span className="dev-avail"><span className="status-live" />{t("Available")}</span>
-                </div>
-                <Image src={d.image} alt={`Photo of ${d.name}`} width={72} height={72} className="dev-avatar" loading="lazy" />
-                <div className="dev-name">{d.name}</div>
-                <div className="dev-role">{t(d.role)}</div>
-                <div className="dev-links">
-                  <a href={d.telegram} target="_blank" rel="noopener noreferrer" className="dev-link"><TelegramLogo size={14} />{t("Telegram")}</a>
-                  <a href={d.github} target="_blank" rel="noopener noreferrer" className="dev-link"><GitHubLogo size={14} />GitHub</a>
-                </div>
-              </div>
-            ))}
-          </Reveal></Spotlight>
-        </div>
-      </section>
-
-      {/* ═══ MARQUEE DIVIDER ═══ */}
-      <div className="mq-divider">
-        <div className="mq-divider-track">
-          {Array.from({ length: 2 }).map((_, k) => (
-            <span key={k} className="mq-divider-item">
-              {t("Let's Build Something Great ")}<b>✦</b> {t("Available for Work ")}<b>✦</b>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* ═══ CONTACT ═══ */}
-      <section id="contact" className="section">
-        <div className="wrap">
-          <div className="sec-head">
-            <div className="sec-head-r">
-              <div className="sec-head-top"><span className="kicker">{t("Get in Touch")}</span><div className="rule" /></div>
-              <h2 className="sec-title">{t("Let's build something ")}<em>{t("great")}</em></h2>
-            </div>
-          </div>
-          <div className="contact">
-            <div>
-              <p className="contact-lead">{t("Have a project? We're two engineers ready to turn your idea into production-grade software — from first commit to live deploy.")}</p>
-              <div className="contact-links">
-                <a href="mailto:megatrondevs@gmail.com" className="contact-link">
-                  <span>megatrondevs@gmail.com</span><span className="contact-link-arrow"><ArrowRightIcon size={16} className="icon-mirror" /></span>
-                </a>
-                <a href="tel:+201023382444" className="contact-link">
-                  <span>+20 102 338 2444</span><span className="contact-link-arrow"><ArrowRightIcon size={16} className="icon-mirror" /></span>
-                </a>
-              </div>
-              <div className="contact-meta">
-                {[
-                  { k: "Response Time", v: "< 24h" },
-                  { k: "Timezone", v: "UTC+3 (Cairo)" },
-                  { k: "Languages", v: "Arabic · English" },
-                  { k: "Availability", v: "● Open to Work", cls: "green" },
-                ].map((r) => (
-                  <div key={r.k} className="contact-meta-row">
-                    <span className="contact-meta-k">{t(r.k)}</span>
-                    <span className={`contact-meta-v${r.cls ? ` ${r.cls}` : ""}`}>{t(r.v)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <LiquidGlass variant="subtle" radius={14} className="contact-card">
-              <div><span className="c-comment">{t("# Ready to start?")}</span></div>
-              <div>&nbsp;</div>
-              <div><span className="c-key">email</span>: <span className="c-val">&quot;megatrondevs@gmail.com&quot;</span></div>
-              <div><span className="c-key">phone</span>: <span className="c-val">&quot;+20 102 338 2444&quot;</span></div>
-              <div><span className="c-key">subject</span>: <span className="c-val">&quot;New Project Inquiry&quot;</span></div>
-              <div>&nbsp;</div>
-              <div><span className="c-key">status</span>: <span className="c-val">&quot;awaiting_your_message&quot;</span><span className="c-cursor">_</span></div>
-            </LiquidGlass>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ HISTORY CTA ═══ */}
-      <div className="history">
-        <div className="history-eyebrow">{t("The Origin Story")}</div>
-        <h2 className="history-title">{t("Curious how ")}<em>MEGA Devs</em>{t(" started?")}</h2>
-        <Link href="/history" className="btn-solid">{t("Read Our Story")} <ArrowRightIcon size={16} className="icon-mirror" /></Link>
-      </div>
-
-      {/* ═══ FOOTER ═══ */}
-      <footer className="colophon">
-        <div className="colophon-top">
-          <div className="colophon-word">MEGA<b>·</b>DEVS</div>
-          <div className="colophon-cols">
-            <div className="colophon-col">
-              <h4>{t("Navigate")}</h4>
-              <a href="#services">{t("Services")}</a>
-              <a href="https://dev.megadevs.site" target="_blank" rel="noopener noreferrer">{t("DevMega")}</a>
-              <a href="#works">{t("Works")}</a>
-              <Link href="/history">{t("Our Story")}</Link>
-              <a href="#contact">{t("Contact")}</a>
-            </div>
-            <div className="colophon-col">
-              <h4>{t("Connect")}</h4>
-              <a href="mailto:megatrondevs@gmail.com">{t("Email")}</a>
-              <a href="https://github.com/AdhamBinAhmed" target="_blank" rel="noopener noreferrer">GitHub</a>
-              <Link href="/palestine">{t("🇵🇸 Palestine")}</Link>
-            </div>
-            <div className="colophon-col">
-              <h4>{t("Studio")}</h4>
-              <span>{t("Cairo")} · <LocalClock /></span>
-              <span>{t("UTC+3")}</span>
-              <span>{t("● Open to Work")}</span>
-            </div>
-          </div>
-        </div>
-        <div className="colophon-bottom">
-          <span className="colophon-copy">© {new Date().getFullYear()} {t("MEGA Devs · Cairo, Egypt")}</span>
-        </div>
-      </footer>
+    <div ref={rootRef} className="relative overflow-x-clip">
+      <main>
+        <HeroBench />
+        <CapabilitiesBench />
+        <ProcessBench />
+        <WorksBench />
+        <StackFaqBench />
+        <DispatchBench />
+      </main>
+      <SiteFooter />
     </div>
   );
 }

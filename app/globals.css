@@ -1,36 +1,399 @@
 @import "tailwindcss";
-@import "./styles/tokens.css";
-@import "./styles/liquid-glass.css";
-@import "./styles/motion.css";
-@import "./styles/base.css";
-
 /* Explicit recursive glob so every component (incl. app/components and the
    bracketed app/[subdomain] route) is scanned for utility classes. */
 @source "./**/*.{ts,tsx,js,jsx,mdx}";
 
-/* Tailwind theme mapped onto the design tokens (single source: tokens.css). */
-@theme inline {
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-ink-mute: var(--ink-mute);
-  --color-panel: var(--panel);
-  --color-panel-2: var(--panel-2);
-  --color-accent: var(--accent);
-  --font-ui: var(--font-ui);
-  --font-mono: var(--font-mono);
+/* ── HARDWARE KILN TOKENS (HEX IS AUTHORITATIVE — ALL PAIRS WCAG 2.2 AA/AAA VERIFIED) ── */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #090a0d;           /* Anode */
+  --plate: #12141a;            /* Anode-2 */
+  --recess: #1b1e27;           /* Anode-3 */
+  --ink: #e8eaee;              /* Liquid Silver (16.43:1 on canvas) */
+  --ink-dim: #a1a7b5;          /* Silver-dim (8.21:1) */
+  --ink-mute: #7d8494;         /* Silver-mute (5.28:1) */
+  --seam: #3b404d;             /* Titanium */
+  --seam-strong: #555c6e;      /* Titanium-strong */
+  --volt: #b8f200;             /* Kiln Volt fill & dark accent (14.84:1 on canvas) */
+  --volt-ink: #b8f200;         /* Kiln Volt small text on dark */
+  --on-volt: #090a0d;          /* Anode text on Volt fill (14.84:1) */
+  --bevel-top: rgba(255, 255, 255, 0.07);
+  --bevel-shadow: rgba(0, 0, 0, 0.55);
+  --recess-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+  --status-ok: #4ade80;        /* Industrial Emerald (11.36:1) */
+  --status-err: #f97066;       /* Kiln Crimson (7.11:1) */
+  --pal-red: #ee3b4a;          /* Dedicated /palestine token (5.05:1) */
+  --pal-green: #26b86d;        /* Dedicated /palestine token (7.69:1) */
+  --kiln-grain-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.91 0 0 0 0 0.92 0 0 0 0 0.94 0 0 0 0.025 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* === Arabic / RTL support === */
-/* Arabic script must NOT inherit Latin typography: negative/extra letter-spacing
-   squeezes or spreads cursive letters until words overlap (worst on mobile), and
-   uppercase is a no-op. Force a real Arabic font + normal spacing everywhere. */
-[lang="ar"] * {
-  font-family: var(--font-arabic), var(--font-ui), system-ui, sans-serif !important;
-  letter-spacing: normal !important;
-  text-transform: none !important;
+[data-theme="light"] {
+  color-scheme: light;
+  --canvas: #f1f2f4;           /* Porcelain */
+  --plate: #e6e8ec;            /* Porcelain-2 */
+  --recess: #d9dce2;           /* Porcelain-3 */
+  --ink: #111318;              /* Anodized Graphite (16.59:1 on canvas) */
+  --ink-dim: #434854;          /* Graphite-dim (8.17:1) */
+  --ink-mute: #5d6372;         /* Graphite-mute (5.37:1) */
+  --seam: #8a909e;             /* Brushed Titanium */
+  --seam-strong: #484e5c;      /* Alloy-ink (7.44:1) */
+  --volt: #b8f200;             /* Kiln Volt fill ONLY (never small text on light!) */
+  --volt-ink: #355c00;         /* Industrial Volt-Ink for AA text on light (6.99:1) */
+  --on-volt: #111318;          /* Graphite text on Volt fill (13.93:1) */
+  --bevel-top: rgba(255, 255, 255, 0.8);
+  --bevel-shadow: rgba(17, 19, 24, 0.12);
+  --recess-shadow: inset 0 1px 2px rgba(17, 19, 24, 0.08);
+  --status-ok: #1b6e3d;        /* 5.61:1 */
+  --status-err: #b42318;       /* 5.87:1 */
+  --pal-red: #b81d24;          /* 5.79:1 */
+  --pal-green: #006834;        /* 6.19:1 */
+  --kiln-grain-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.07 0 0 0 0 0.08 0 0 0 0 0.1 0 0 0 0.02 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-/* Emoji/icon-only spans keep the default emoji rendering. */
-[lang="ar"] .mnav-lang { font-weight: 700; }
-[dir="rtl"] .mnav-key,
-[dir="rtl"] .mnav-cmd-prompt { direction: ltr; }
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-plate: var(--plate);
+  --color-recess: var(--recess);
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-mute: var(--ink-mute);
+  --color-seam: var(--seam);
+  --color-seam-strong: var(--seam-strong);
+  --color-volt: var(--volt);
+  --color-volt-ink: var(--volt-ink);
+  --color-on-volt: var(--on-volt);
+  --color-status-ok: var(--status-ok);
+  --color-status-err: var(--status-err);
+  --color-pal-red: var(--pal-red);
+  --color-pal-green: var(--pal-green);
+  --font-display: var(--font-kiln-display), system-ui, sans-serif;
+  --font-sans: var(--font-kiln-sans), system-ui, sans-serif;
+  --font-mono: var(--font-kiln-mono), ui-monospace, monospace;
+}
+
+/* ── BASE RESET & DOCUMENT SHELL ── */
+@layer base {
+  html {
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-kiln-sans), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+}
+
+/* ── SCOPED SURFACES & SUBSTRATES (7.5.0) ── */
+@layer components {
+  .surface-canvas {
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  .kiln-grain {
+    background-image: var(--kiln-grain-image);
+    background-size: 200px 200px;
+  }
+
+  .plate {
+    background-color: var(--plate);
+    color: var(--ink);
+    box-shadow: inset 0 1px 0 var(--bevel-top);
+    contain: layout style;
+  }
+
+  .plate-recess {
+    background-color: var(--recess);
+    color: var(--ink);
+    box-shadow: var(--recess-shadow);
+    contain: layout style;
+  }
+
+  .plate-raised {
+    background-color: var(--plate);
+    color: var(--ink);
+    box-shadow:
+      inset 0 1px 0 var(--bevel-top),
+      inset 0 -1px 0 var(--bevel-shadow),
+      0 8px 20px -10px var(--bevel-shadow);
+    contain: layout style;
+  }
+
+  /* Outer drop-shadow is clipped off by chamfer polygon; avoid extra blurred shadow raster pass */
+  .plate-raised:is(.chamfer-sm, .chamfer-md, .chamfer-lg) {
+    box-shadow:
+      inset 0 1px 0 var(--bevel-top),
+      inset 0 -1px 0 var(--bevel-shadow);
+  }
+
+  .surface-anode {
+    color-scheme: dark;
+    --canvas: #050608;
+    --plate: #0f1117;
+    --recess: #181c25;
+    --ink: #e8eaee;
+    --ink-dim: #a1a7b5;
+    --ink-mute: #7d8494;
+    --seam: #343946;
+    --seam-strong: #555c6e;
+    --volt: #b8f200;
+    --volt-ink: #b8f200;
+    --on-volt: #090a0d;
+    --bevel-top: rgba(255, 255, 255, 0.07);
+    --bevel-shadow: rgba(0, 0, 0, 0.55);
+    --recess-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
+    --status-ok: #4ade80;
+    --status-err: #f97066;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  .surface-volt {
+    color-scheme: light;
+    --canvas: #b8f200;
+    --plate: #a8df00;
+    --recess: #98ca00;
+    --ink: #090a0d;
+    --ink-dim: #1d2410;
+    --ink-mute: #2b3516;
+    --seam: rgba(9, 10, 13, 0.24);
+    --seam-strong: rgba(9, 10, 13, 0.55);
+    --volt: #090a0d;
+    --volt-ink: #090a0d;
+    --on-volt: #b8f200;
+    --bevel-top: rgba(255, 255, 255, 0.45);
+    --bevel-shadow: rgba(9, 10, 13, 0.2);
+    --recess-shadow: inset 0 1px 2px rgba(9, 10, 13, 0.22);
+    --status-ok: #090a0d;
+    --status-err: #7f1d1d;
+    background-color: var(--canvas);
+    color: var(--ink);
+  }
+
+  .surface-glass {
+    background-color: color-mix(in srgb, var(--canvas) 94%, transparent);
+    color: var(--ink);
+  }
+
+  /* ── SIGNATURE 45° MACHINED CHAMFERS (5.3) ── */
+  .chamfer-sm {
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  .chamfer-md {
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  }
+  .chamfer-lg {
+    clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px);
+  }
+
+  /* ── FLUID DISPLAY SCALE & TYPOGRAPHIC HELPERS (5.2) ── */
+  .text-kiln-xxl {
+    font-family: var(--font-kiln-display), system-ui, sans-serif;
+    font-size: clamp(3.2rem, 11vw, 9.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+  }
+  .text-kiln-xl {
+    font-family: var(--font-kiln-display), system-ui, sans-serif;
+    font-size: clamp(2.2rem, 6.5vw, 5.2rem);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+  }
+  .text-kiln-l {
+    font-family: var(--font-kiln-display), system-ui, sans-serif;
+    font-size: clamp(1.65rem, 3.8vw, 3.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .text-kiln-m {
+    font-family: var(--font-kiln-display), system-ui, sans-serif;
+    font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .engraved-numeral {
+    font-family: var(--font-kiln-display), system-ui, sans-serif;
+    font-weight: 700;
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--seam-strong);
+    user-select: none;
+  }
+
+  .kiln-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kiln-link::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: -2px;
+    height: 1.5px;
+    background-color: var(--volt-ink);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  html[dir="rtl"] .kiln-link::after {
+    transform-origin: right center;
+  }
+  .kiln-link:hover::after,
+  .kiln-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+.kiln-data {
+  font-family: var(--font-kiln-mono), ui-monospace, monospace;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[data-scrub-wght] {
+  font-variation-settings: "wght" var(--wght, 700);
+}
+
+[data-bench] {
+  contain: layout style;
+}
+
+/* ── NATIVE ARABIC / RTL HARMONY (NO GLOBAL !important FONT SLEDGEHAMMER) ── */
+html[lang="ar"],
+html[lang="ar"] body {
+  --font-kiln-display: var(--font-kiln-arabic), system-ui, sans-serif;
+  --font-kiln-sans: var(--font-kiln-arabic), system-ui, sans-serif;
+}
+
+html[lang="ar"] *,
+html[lang="ar"] *::before,
+html[lang="ar"] *::after {
+  letter-spacing: 0 !important;
+}
+
+html[lang="ar"] .text-kiln-xxl {
+  line-height: 1.28;
+}
+
+html[lang="ar"] .text-kiln-xl {
+  line-height: 1.28;
+}
+
+html[lang="ar"] .text-kiln-l,
+html[lang="ar"] .text-kiln-m {
+  line-height: 1.32;
+}
+
+/* ── FOCUS, SELECTION & SCROLLBAR ── */
+:focus-visible {
+  outline: 2px solid var(--volt-ink);
+  outline-offset: 3px;
+}
+
+::selection {
+  background-color: var(--volt);
+  color: var(--on-volt);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--seam);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--seam-strong);
+}
+
+/* ── CUSTOM CALIPER CURSOR (ONLY WHEN ACTIVE, NEVER ON FORM CONTROLS) ── */
+@media (hover: hover) and (pointer: fine) {
+  html[data-kiln-cursor="active"],
+  html[data-kiln-cursor="active"] body,
+  html[data-kiln-cursor="active"] a,
+  html[data-kiln-cursor="active"] button,
+  html[data-kiln-cursor="active"] [role="button"] {
+    cursor: none;
+  }
+
+  html[data-kiln-cursor="active"] input,
+  html[data-kiln-cursor="active"] textarea,
+  html[data-kiln-cursor="active"] [contenteditable="true"],
+  html[data-kiln-cursor="active"] [data-cursor="text"] {
+    cursor: text !important;
+  }
+
+  html[data-kiln-cursor="active"] select {
+    cursor: pointer !important;
+  }
+}
+
+/* ── COARSE TOUCH & ACCESSIBILITY MEDIA RULES ── */
+@media (hover: none) and (pointer: coarse) {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --kiln-grain-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-theme="dark"] {
+    --ink: #ffffff;
+    --ink-dim: #e0e3eb;
+    --ink-mute: #b8bfcf;
+    --seam: #737b8f;
+    --seam-strong: #9ca4b8;
+    --kiln-grain-image: none;
+  }
+
+  [data-theme="light"] {
+    --ink: #000000;
+    --ink-dim: #1c1f26;
+    --ink-mute: #333845;
+    --seam: #484e5c;
+    --seam-strong: #1c1f26;
+    --volt-ink: #244000;
+    --kiln-grain-image: none;
+  }
+
+  .surface-glass {
+    background-color: var(--canvas);
+  }
+
+  .engraved-numeral {
+    color: var(--ink-mute);
+    -webkit-text-stroke: 0;
+  }
+}

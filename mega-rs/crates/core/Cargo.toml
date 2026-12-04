@@ -1,0 +1,13 @@
+[package]
+name = "mega-core"
+version = "0.1.0"
+edition = "2021"
+
+# Shared pure logic — compiled into BOTH the wasm32 client and the server.
+# Keep this crate free of axum/tokio/firestore/dioxus: anything added here must
+# build for wasm32-unknown-unknown.
+[dependencies]
+url = "2"
+serde = { version = "1", features = ["derive"] }
+# Element props are an untyped JSON map on the wire (see builder.rs).
+serde_json = "1"

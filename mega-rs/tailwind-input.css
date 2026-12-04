@@ -1,0 +1,14 @@
+/* Tailwind entry for the Rust renderer.
+ *
+ * Reuses the project's existing Tailwind (v4.2.4) and its existing token
+ * definitions by importing app/globals.css unchanged — no migration, no config
+ * fork, no new package. The only addition is an @source line pointing at the
+ * Rust sources, mirroring the @source line globals.css already uses for the
+ * TSX files, so the same utilities get generated for the same markup.
+ */
+@import "../app/globals.css";
+
+/* Scan the Dioxus components for utility classes, exactly as globals.css scans
+ * the TSX components. rsx! writes classes as plain string literals, so
+ * Tailwind's scanner finds them the same way it finds them in JSX. */
+@source "./crates/app/src/**/*.rs";

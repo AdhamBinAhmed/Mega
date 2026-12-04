@@ -1,7 +1,18 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useCallback,
+  useSyncExternalStore,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export type Lang = "en" | "ar";
 
@@ -23,7 +34,6 @@ const AR: Record<string, string> = {
   "Palestine": "فلسطين",
   "Index": "الفهرس",
   "Start a Project →": "ابدأ مشروعاً →",
-  "Start a Project": "ابدأ مشروعاً",
   "Sections": "الأقسام",
   "Actions": "إجراءات",
   "Navigate or run a command...": "تنقّل أو نفّذ أمراً...",
@@ -34,91 +44,6 @@ const AR: Record<string, string> = {
   "Open GitHub": "فتح GitHub",
   "Stand with Palestine": "ادعم فلسطين",
   "Email copied to clipboard": "تم نسخ البريد الإلكتروني",
-  "Menu": "القائمة",
-  "Close": "إغلاق",
-  "Socials": "تواصل",
-  "Dashboard": "لوحة التحكم",
-  "Builder": "منشئ المواقع",
-  "Sign out": "تسجيل الخروج",
-  "Login": "تسجيل الدخول",
-  "MEGA DEVS • WE SHIP FAST • ": "MEGA DEVS • WE SHIP FAST • ",
-  "Account": "الحساب",
-  "No results": "لا نتائج",
-  "Theme: light": "المظهر: فاتح",
-  "Theme: dark": "المظهر: داكن",
-  "Theme: system": "المظهر: تلقائي",
-  "Skip to content": "تخطَّ إلى المحتوى",
-  "History": "التاريخ",
-  "Selected projects": "مشاريع مختارة",
-
-  // ── New Era ──
-  "New Era": "عصر جديد",
-  "Introducing": "نقدّم",
-  "Era": "جديد",
-  "MEGA Devs is evolving.": "MEGA Devs تتطوّر.",
-  "A new branch, a new platform, a redesigned MegaOS and a new structure — one chapter at a time.":
-    "فرع جديد، منصّة جديدة، MegaOS بتصميم جديد، وهيكل جديد — فصلاً بعد فصل.",
-  "New Branch": "فرع جديد",
-  "New Platform": "منصّة جديدة",
-  "Redesign & Revival": "إعادة تصميم وعودة",
-  "Restructuring": "إعادة هيكلة",
-  "A specialized branch for website security, security assessment and vulnerability discovery.":
-    "فرع متخصّص في أمن المواقع وتقييم الأمان واكتشاف الثغرات.",
-  "A developer platform with 10+ free tools in one place. You only need to sign in.":
-    "منصّة للمطوّرين تضم أكثر من 10 أدوات مجانية في مكان واحد. يكفي تسجيل الدخول.",
-  "Our websites are being redesigned and upgraded. The first is the new MegaOS platform, rebuilt and enhanced with AI-powered services.":
-    "نعيد تصميم وتطوير مواقعنا. أولها منصّة MegaOS الجديدة، أُعيد بناؤها وتعزيزها بخدمات مدعومة بالذكاء الاصطناعي.",
-  "We are restructuring the team to support the expansion, the new branches and the direction ahead.":
-    "نعيد هيكلة الفريق لدعم التوسّع والفروع الجديدة والاتجاه القادم.",
-  "A new structure": "هيكل جديد",
-  "10+ free tools": "أكثر من 10 أدوات مجانية",
-  "Returns · Jan 2027": "تعود · يناير 2027",
-  "Explore the chapters": "استعرض الفصول",
-  "Replay the introduction": "إعادة المقدّمة",
-  "The chapters": "الفصول",
-  "Visit MEGA Cyber": "زيارة MEGA Cyber",
-  "Open MEGA Tools": "فتح MEGA Tools",
-  "See the new MegaOS": "شاهد MegaOS الجديد",
-  "opens in a new tab": "يفتح في تبويب جديد",
-  "free developer tools": "أدوات مجانية للمطوّرين",
-  "one platform, just sign in": "منصّة واحدة، يكفي تسجيل الدخول",
-  "Paused": "متوقّف",
-  "Rebuilt": "أُعيد بناؤه",
-  "Development resumes": "يُستأنف التطوير",
-  "Late 2025": "أواخر 2025",
-  "2026": "2026",
-  "January 2027": "يناير 2027",
-  "days until MegaOS returns": "يوماً حتى عودة MegaOS",
-  "MegaOS is back": "عاد MegaOS",
-  "Security": "الأمن",
-  "Android & OS": "أندرويد وأنظمة",
-  "Web engineering": "هندسة الويب",
-  "Back to MEGA Devs": "العودة إلى MEGA Devs",
-  "Continue": "متابعة",
-  "Pause": "إيقاف مؤقت",
-  "Play": "تشغيل",
-  "Chapter": "الفصل",
-
-  // ── Launch: "Introducing the new MEGA Devs" ──
-  "Introducing the new MEGA Devs": "نقدّم لكم MEGA Devs الجديدة",
-  "A New Era.": "عصر جديد.",
-  "A New MEGA.": "MEGA جديدة.",
-  "Same two engineers from Cairo. A faster, sharper studio — rebuilt from the ground up.":
-    "نفس المهندسَين من القاهرة. استوديو أسرع وأدق — أُعيد بناؤه من الصفر.",
-  "See what's new": "اكتشف الجديد",
-  "Skip": "تخطي",
-  "What's new": "ما الجديد",
-  "New design": "تصميم جديد",
-  "A glass interface with light and dark themes.": "واجهة زجاجية مع مظهر فاتح وداكن.",
-  "Command palette": "لوحة الأوامر",
-  "Jump anywhere with ⌘K — search, navigate, run actions.":
-    "تنقّل إلى أي مكان بـ ⌘K — بحث، تنقّل، وتنفيذ إجراءات.",
-  "Free portfolio builder": "منشئ بورتفوليو مجاني",
-  "Claim a subdomain and publish your profile.": "احجز نطاقك الفرعي وانشر ملفك.",
-  "Arabic & English": "العربية والإنجليزية",
-  "Every page, fully translated and right-to-left.": "كل صفحة، مترجمة بالكامل ومن اليمين لليسار.",
-  "Login terminated for 20 minutes for security reasons.": "تم إيقاف تسجيل الدخول 20 دقيقة لأسباب أمنية.",
-  "Unable to verify login availability. Please try again shortly.": "تعذّر التحقق من إمكانية تسجيل الدخول. يُرجى المحاولة بعد قليل.",
 
   // ── Homepage: side rail + section labels ──
   "§01 · Services": "§01 · الخدمات",
@@ -149,7 +74,6 @@ const AR: Record<string, string> = {
   "Edge": "الحوسبة الطرفية",
   "Make your first free portfolio website online": "أنشئ أول موقع بورتفوليو مجاني لك على الإنترنت",
   "Start Now →": "ابدأ الآن →",
-  "Start Now": "ابدأ الآن",
   "Systems Nominal": "الأنظمة تعمل بكفاءة",
   "UTC+3 · Available": "توقيت +3 · متاح",
 
@@ -165,7 +89,6 @@ const AR: Record<string, string> = {
   "A privacy-first toolkit that stays in your browser: repo analysis, error debugging, a real regex IDE, API workspace, and more. Fast, local, and completely free.":
     "مجموعة أدوات تحترم الخصوصية وتعمل داخل متصفّحك: تحليل المستودعات، تصحيح الأخطاء، بيئة تعبيرات نمطية حقيقية، مساحة عمل للـ API، والمزيد. سريعة، محلية، ومجانية بالكامل.",
   "Launch the toolkit →": "افتح الأدوات →",
-  "Launch the toolkit": "افتح الأدوات",
   "Client latency": "زمن الاستجابة",
   "Developer Tools": "أدوات المطوّرين",
   "A curated suite of eight privacy-first developer utilities — live GitHub analysis, error debugging, a real regex IDE, API workspace, secret scanning, and more. Client-side, blazing fast, and free forever.":
@@ -304,7 +227,6 @@ const AR: Record<string, string> = {
   "Curious how ": "هل تتساءل كيف بدأت ",
   " started?": "؟",
   "Read Our Story →": "اقرأ قصّتنا →",
-  "Read Our Story": "اقرأ قصّتنا",
 
   // ── Footer ──
   "Navigate": "تصفّح",
@@ -470,7 +392,7 @@ const AR: Record<string, string> = {
 
   // ── Dashboard ──
   "Loading Secure Dashboard...": "جارٍ تحميل لوحة التحكّم الآمنة...",
-  "View Live Site": "عرض الموقع المباشر",
+  "↗ View Live Site": "↗ عرض الموقع المباشر",
   "Sign Out": "تسجيل الخروج",
   "Editing Profile": "تعديل الملف",
   "New Profile": "ملف جديد",
@@ -483,7 +405,7 @@ const AR: Record<string, string> = {
     "أطلق صفحتك الشخصية كمطوّر على شبكة Mega Devs. اختر نطاقك الفرعي المخصّص وابدأ التألّق.",
   "Draft": "مسودّة",
   "Copy Link": "نسخ الرابط",
-  "Copied": "تم النسخ",
+  "Copied ✓": "تم النسخ ✓",
   "Profile Saved!": "تم حفظ الملف!",
   "Subdomain and Name are required.": "النطاق الفرعي والاسم مطلوبان.",
   "Basics": "الأساسيات",
@@ -528,7 +450,7 @@ const AR: Record<string, string> = {
   "Replace your whole page with the cinematic portfolio layout — aurora background, parallax hero & tilt link grid. Uses your name, role, photo & links.":
     "استبدل صفحتك بالكامل بتصميم البورتفوليو السينمائي — خلفية شفقية، وواجهة بطبقات متحرّكة، وشبكة روابط بميلان ثلاثي الأبعاد. يستخدم اسمك ودورك وصورتك وروابطك.",
   "Enable Pro Design": "تفعيل التصميم الاحترافي",
-  "Enabled — Turn Off": "مُفعّل — إيقاف",
+  "✓ Enabled — Turn Off": "✓ مُفعّل — إيقاف",
 
   // ── Works: Asseli project ──
   "Brand & E-Commerce": "علامة تجارية ومتجر إلكتروني",
@@ -545,6 +467,111 @@ const AR: Record<string, string> = {
   "Projects Delivered": "مشاريع مُنجزة",
   "Established": "تأسّست",
   "Social Channels": "قنوات تواصل",
+
+  // ── Hardware Kiln (2026 Redesign) ──
+  "Engineered": "نُهندِس",
+  "to ship.": "لنُطلق.",
+  "Engineered to ship.": "نُهندِس لنُطلق.",
+  "Start a project": "ابدأ مشروعاً",
+  "Selected works": "أعمالنا المختارة",
+  "Launch your free developer portfolio": "أطلق بورتفوليو المطوّرين المجاني",
+  "Launch your free developer portfolio on megadevs.site": "أطلق بورتفوليو المطوّرين المجاني على megadevs.site",
+  "Launch a free portfolio": "أطلق بورتفوليو مجاناً",
+  "Launch a free portfolio on megadevs.site": "أطلق بورتفوليو مجاناً على megadevs.site",
+  "Open portal": "افتح البوابة",
+  "Start free": "ابدأ مجاناً",
+  "Portal": "البوابة",
+  "Dashboard": "لوحة التحكّم",
+  "Systems built to hold up.": "أنظمة مُهندَسة لتصمد.",
+  "Four benches from audit to launch.": "أربع مراحل من الفحص إلى الإطلاق.",
+  "Shipped to production.": "مشاريع وصلت للإنتاج.",
+  "Start the brief.": "ابدأ تفاصيل مشروعك.",
+  "Top of bench": "أعلى الصفحة",
+  "Intake": "الاستقبال",
+  "Capabilities": "القدرات",
+  "Dispatch": "التواصل",
+  "Inspect": "فحص",
+  "Launch": "فتح",
+  "Drag": "سحب",
+  "Copy": "نسخ",
+  "Copied": "تم النسخ",
+  "View all 8 works": "عرض جميع الأعمال الثمانية",
+  "View all 8 works →": "عرض جميع الأعمال الثمانية →",
+  "Visit project →": "زيارة المشروع →",
+  "All": "الكل",
+  "Web": "الويب",
+  "Systems & AI": "الأنظمة والذكاء الاصطناعي",
+  "Client-side": "داخل المتصفح",
+  "No Account Required": "بدون حساب",
+  "Skip to content": "انتقل إلى المحتوى",
+  "Switch to Porcelain (Light)": "التبديل إلى الوضع الفاتح",
+  "Switch to Anode (Dark)": "التبديل إلى الوضع الداكن",
+  "Signing in...": "جارٍ تسجيل الدخول...",
+  "Cancel": "إلغاء",
+  "Close": "إغلاق",
+  "2 Engineers · Cairo": "مهندسان · القاهرة",
+  "8 Shipped Projects": "8 مشاريع مُطلقة",
+  "8 Free Tools on DevMega": "8 أدوات مجانية على DevMega",
+  "EN · AR Native": "العربية والإنجليزية أصلياً",
+  "Two engineers in Cairo building fast web apps, custom Android systems, AI pipelines — and free developer portfolios.":
+    "مهندسان في القاهرة يبنيان تطبيقات ويب سريعة، وأنظمة أندرويد مخصّصة، ومسارات ذكاء اصطناعي — وبورتفوليو مجاني للمطوّرين.",
+  "Two engineers in Cairo building fast web apps, custom Android systems, AI pipelines — and free developer portfolios on megadevs.site.":
+    "مهندسان في القاهرة يبنيان تطبيقات ويب سريعة، وأنظمة أندرويد مخصّصة، ومسارات ذكاء اصطناعي — وبورتفوليو مجاني للمطوّرين على megadevs.site.",
+  "01 Intake": "01 الاستقبال",
+  "02 Capabilities": "02 القدرات",
+  "03 Process": "03 آلية العمل",
+  "04 Works": "04 الأعمال",
+  "05 Stack & FAQ": "05 التقنيات",
+  "06 Dispatch": "06 التواصل",
+  "02 · Capabilities": "02 · القدرات",
+  "MEGA Devs · Cairo, UTC+3": "MEGA Devs · القاهرة، UTC+3",
+  "Cairo · UTC+3": "القاهرة · UTC+3",
+  "2 Engineers · EN / AR": "مهندسان · عربي / إنجليزي",
+  "Next.js · Edge · APIs": "Next.js · الحوسبة الطرفية · APIs",
+  "AOSP · Custom Kernels": "AOSP · أنوية مخصّصة",
+  "Distributed APIs · Infra": "واجهات موزّعة · البنية التحتية",
+  "Training · Production Inference": "التدريب · الاستدلال الإنتاجي",
+  "08 Projects": "08 مشاريع",
+  "Paused": "متوقف مؤقتاً",
+  "Studio": "الاستوديو",
+  "Command Index": "فهرس الأوامر",
+  "Search sections or actions...": "ابحث في الأقسام أو الإجراءات...",
+  "Menu": "القائمة",
+  "Open menu": "فتح القائمة",
+  "Close menu": "إغلاق القائمة",
+  "≤ 10 MB": "≤ 10 ميجابايت",
+  "Unsupported file type.": "نوع الملف غير مدعوم.",
+  "File exceeds the maximum size.": "حجم الملف يتجاوز الحد الأقصى المسموح.",
+  "Filter works by category": "تصفية الأعمال حسب الفئة",
+  "Developer Tool": "أداة مطوّرين",
+  "A developer portfolio generator that turns any GitHub account into a polished, shareable CV instantly. It detects skills from repo topics and language mix, aggregates real byte-count language analytics, ranks projects by recency-weighted activity, and scores repo health — no manual data entry required.":
+    "منشئ بورتفوليو للمطوّرين يحوّل أي حساب GitHub إلى سيرة ذاتية أنيقة وقابلة للمشاركة فوراً. يكتشف المهارات من مواضيع المستودعات واللغات، ويحلّل اللغات بالبايت، ويرتّب المشاريع بالنشاط الحديث، ويقيّم جودة المستودعات — دون أي إدخال يدوي.",
+  "Skill Detection": "اكتشاف المهارات",
+  "Contribution Graph": "رسم المساهمات",
+  "Exportable CV": "سيرة ذاتية PDF",
+  "Auto": "تلقائي",
+  "1yr": "سنة",
+  "Craft": "حرفيّة",
+  "Realtime": "لحظي",
+  "< 60s": "< 60 ث",
+  "0ms": "0 مللي ثانية",
+  "< 10ms": "< 10 مللي ثانية",
+  "Multi": "متعدّد",
+  "Loading...": "جارٍ التحميل...",
+  "Desktop": "سطح المكتب",
+  "Phone": "الجوال",
+  "View Live": "عرض مباشر",
+  "Save & Publish": "حفظ ونشر",
+  "You must be signed in to save.": "يجب تسجيل الدخول للحفظ.",
+  "Please choose a valid subdomain (letters, numbers, hyphens).":
+    "يرجى اختيار نطاق فرعي صالح (أحرف أو أرقام أو شرطات).",
+  "Website Builder": "منشئ المواقع",
+  "Preview device": "جهاز المعاينة",
+  "Restart preview animations": "إعادة تشغيل حركات المعاينة",
+  "Privacy-first": "الأولوية للخصوصية",
+  "Free": "مجاني",
+  "Read our story": "اقرأ قصّتنا",
+  "3×": "3×",
 };
 
 /** Registry of translations by language. English is identity (key === value). */
@@ -568,33 +595,74 @@ type Ctx = {
 
 const LangContext = createContext<Ctx | null>(null);
 
+const LANG_CHANGE_EVENT = "kiln-lang-change";
+let memoryLang: Lang | null = null;
+
+function subscribeLang(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === null || e.key === "lang") callback();
+  };
+  window.addEventListener(LANG_CHANGE_EVENT, callback);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(LANG_CHANGE_EVENT, callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getLangSnapshot(): Lang {
+  try {
+    const saved = window.localStorage.getItem("lang");
+    if (saved === "ar" || saved === "en") return saved;
+  } catch {}
+  return memoryLang ?? "en";
+}
+
+function getLangServerSnapshot(): Lang {
+  return "en";
+}
+
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
-  // Full-screen wipe played whenever the language changes. Holds the target
-  // language ("ar"/"en") while animating, then clears back to null.
-  const [wipe, setWipe] = useState<Lang | null>(null);
+  const lang = useSyncExternalStore(
+    subscribeLang,
+    getLangSnapshot,
+    getLangServerSnapshot
+  );
+  // Full-screen machined shutter played whenever the language changes.
+  const [wipeDir, setWipeDir] = useState<Lang | null>(null);
+  const [wipeVisible, setWipeVisible] = useState(false);
 
-  // Load saved preference on mount (client only, avoids hydration mismatch).
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("lang") as Lang | null;
-      if (saved === "ar" || saved === "en") setLangState(saved);
-    } catch {}
-  }, []);
-
-  // Reflect language on <html> for direction + accessibility.
-  useEffect(() => {
+  // Sync lang/dir before browser paint and child useGSAP layout effects.
+  useIsomorphicLayoutEffect(() => {
+    const active = getLangSnapshot();
     const el = document.documentElement;
-    el.setAttribute("lang", lang);
-    el.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    el.setAttribute("lang", active);
+    el.setAttribute("dir", active === "ar" ? "rtl" : "ltr");
   }, [lang]);
 
   const setLang = useCallback((l: Lang) => {
-    setLangState((prev) => {
-      if (prev !== l) setWipe(l); // trigger the page transition only on a real change
-      return l;
-    });
-    try { localStorage.setItem("lang", l); } catch {}
+    const prev = getLangSnapshot();
+    memoryLang = l;
+    try {
+      window.localStorage.setItem("lang", l);
+    } catch {}
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("lang", l);
+      document.documentElement.setAttribute("dir", l === "ar" ? "rtl" : "ltr");
+    }
+    if (prev !== l) {
+      const prefersReduced =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (!prefersReduced) {
+        setWipeDir(l);
+        setWipeVisible(true);
+      }
+    }
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(LANG_CHANGE_EVENT));
+    }
   }, []);
 
   const toggle = useCallback(() => setLang(lang === "ar" ? "en" : "ar"), [lang, setLang]);
@@ -607,47 +675,69 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   return (
     <LangContext.Provider value={{ lang, dir: lang === "ar" ? "rtl" : "ltr", setLang, toggle, t }}>
       {children}
-      {/* Clip layer stays inside the viewport so the translating panel can never
-          create horizontal page scroll on mobile. */}
-      <div style={{ position: "fixed", inset: 0, zIndex: 100000, pointerEvents: "none", overflow: "hidden" }}>
-      <AnimatePresence>
-        {wipe && (
-          <motion.div
-            key="lang-wipe"
-            // Arabic (RTL) sweeps right→left; English (LTR) sweeps left→right.
-            initial={{ x: wipe === "ar" ? "100%" : "-100%" }}
-            animate={{ x: "0%" }}
-            exit={{ x: wipe === "ar" ? "-100%" : "100%" }}
-            transition={{ duration: 0.42, ease: [0.7, 0, 0.3, 1] }}
-            onAnimationComplete={() => setWipe(null)}
-            style={{
-              position: "absolute",
-              inset: 0,
-              pointerEvents: "none",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "linear-gradient(120deg, var(--accent), var(--panel-2))",
-            }}
-          >
-            <motion.span
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ duration: 0.3 }}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 100000,
+          pointerEvents: "none",
+          overflow: "hidden",
+        }}
+      >
+        <AnimatePresence>
+          {wipeVisible && wipeDir && (
+            <motion.div
+              key={`lang-wipe-${wipeDir}`}
+              // Arabic (RTL) sweeps right→left across viewport; English sweeps left→right.
+              initial={{ x: wipeDir === "ar" ? "100%" : "-100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: wipeDir === "ar" ? "-100%" : "100%" }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              onAnimationComplete={() => setWipeVisible(false)}
               style={{
-                fontFamily: wipe === "ar" ? "var(--font-arabic), sans-serif" : "var(--font-ui)",
-                fontSize: "clamp(1.8rem, 8vw, 3rem)",
-                fontWeight: 800,
-                color: "var(--accent-ink)",
-                letterSpacing: "-0.02em",
+                position: "absolute",
+                inset: 0,
+                pointerEvents: "none",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--canvas)",
+                color: "var(--ink)",
+                boxShadow: "inset 0 0 0 1px var(--seam)",
               }}
             >
-              {wipe === "ar" ? "العربية" : "English"}
-            </motion.span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <span
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  width: 3,
+                  background: "var(--volt)",
+                  ...(wipeDir === "ar" ? { left: 0 } : { right: 0 }),
+                }}
+              />
+              <motion.span
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                style={{
+                  fontFamily:
+                    wipeDir === "ar"
+                      ? "var(--font-kiln-arabic), system-ui, sans-serif"
+                      : "var(--font-kiln-display), system-ui, sans-serif",
+                  fontSize: "clamp(1.8rem, 7vw, 3.2rem)",
+                  fontWeight: 700,
+                  color: "var(--ink)",
+                  letterSpacing: wipeDir === "ar" ? "0" : "-0.03em",
+                }}
+              >
+                {wipeDir === "ar" ? "العربية" : "English"}
+              </motion.span>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </LangContext.Provider>
   );
