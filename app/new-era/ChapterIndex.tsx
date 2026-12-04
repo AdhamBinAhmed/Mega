@@ -5,8 +5,8 @@ import { useLang } from "../lib/i18n";
 import { NEW_ERA } from "./content";
 
 /**
- * Sticky chapter rail (desktop). Tracks the section in view and doubles as a
- * reading-progress indicator for chapters 01–04.
+ * Sticky chapter rail (wide desktop only). Tracks the section in view and
+ * doubles as a reading-progress indicator for chapters 01–04.
  */
 export default function ChapterIndex() {
   const { t } = useLang();
@@ -33,19 +33,28 @@ export default function ChapterIndex() {
   const activeIndex = NEW_ERA.chapters.findIndex((c) => c.id === active);
 
   return (
-    <nav className="ne-index" aria-label={t("The chapters")}>
-      {NEW_ERA.chapters.map((c, i) => (
-        <a
-          key={c.id}
-          href={`#${c.id}`}
-          className={`ne-index-item${c.id === active ? " is-on" : ""}`}
-          aria-current={c.id === active ? "true" : undefined}
-        >
-          <span className="ne-index-n">{c.n}</span>
-          <span className="ne-index-label">{t(c.name)}</span>
-          {i <= activeIndex ? <span className="ne-index-fill" aria-hidden="true" /> : null}
-        </a>
-      ))}
+    <nav
+      aria-label={t("The chapters")}
+      className="fixed top-1/2 start-4 z-40 hidden -translate-y-1/2 flex-col gap-3.5 min-[1440px]:flex"
+    >
+      {NEW_ERA.chapters.map((c, i) => {
+        const on = c.id === active;
+        return (
+          <a
+            key={c.id}
+            href={`#${c.id}`}
+            aria-current={on ? "true" : undefined}
+            className={[
+              "relative flex items-center gap-2.5 border-s ps-3 font-sans text-[12px] font-semibold transition-colors duration-200 motion-reduce:transition-none",
+              i <= activeIndex ? "border-volt" : "border-seam",
+              on ? "text-ink" : "text-ink-mute [@media(hover:hover)]:hover:text-ink-dim",
+            ].join(" ")}
+          >
+            <span className="font-mono tabular-nums">{c.n}</span>
+            <span className="max-w-[12ch]">{t(c.name)}</span>
+          </a>
+        );
+      })}
     </nav>
   );
 }

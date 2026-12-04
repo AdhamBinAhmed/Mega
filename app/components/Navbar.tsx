@@ -24,6 +24,7 @@ registerTranslations("ar", {
   "Switch language": "تبديل اللغة",
   "MEGA Devs — home": "MEGA Devs — الرئيسية",
   "No matching commands": "لا توجد نتائج مطابقة",
+  "New Era": "عهد جديد",
 });
 
 function ThemeIcon({ theme }: { theme: "light" | "dark" }) {
@@ -64,7 +65,7 @@ function ThemeIcon({ theme }: { theme: "light" | "dark" }) {
 const sections = [
   { l: "Services", h: "/#services" },
   { l: "Process", h: "/#process" },
-  { l: "DevMega", h: "https://dev.megadevs.site" },
+  { l: "New Era", h: "/new-era" },
   { l: "Works", h: "/works" },
   { l: "Our Story", h: "/history" },
   { l: "Stack", h: "/#stack" },
@@ -76,7 +77,7 @@ const sections = [
 
 // Only the essentials sit on the desktop bar.
 const essentials = [
-  { l: "DevMega", h: "https://dev.megadevs.site" },
+  { l: "New Era", h: "/new-era" },
   { l: "Works", h: "/works" },
   { l: "Our Story", h: "/history" },
   { l: "Contact", h: "/#contact" },
@@ -84,7 +85,7 @@ const essentials = [
 
 // Top-level routes that belong to the MEGA Devs app itself and keep the navbar.
 // Anything else at the root (e.g. /adham) is a user profile/site and hides it.
-const APP_SEGMENTS = new Set(["", "works", "history", "dashboard", "login", "palestine"]);
+const APP_SEGMENTS = new Set(["", "works", "history", "dashboard", "login", "palestine", "new-era"]);
 
 function isSubdomainHost(host: string): boolean {
   const h = host.split(":")[0];

@@ -3,7 +3,7 @@
 
 import { useRef } from "react";
 import { FiArrowRight } from "react-icons/fi";
-import DevMegaAd from "@/app/components/DevMegaAd";
+import NewEraSpotlight from "@/app/components/home/NewEraSpotlight";
 import { DataToken, MachinedSeam, SpecChip } from "@/app/components/kiln";
 import {
   gsap,
@@ -158,9 +158,9 @@ export function CapabilitiesBench({ className }: CapabilitiesBenchProps = {}) {
         <MachinedSeam bench="02" label={t("Capabilities")} accentTick />
       </div>
 
-      {/* DevMega Foundry Spotlight (carries id="tools") */}
+      {/* New Era spotlight (carries id="new-era") */}
       <div data-foundry-deck="" className="mt-2 [contain:layout_style]">
-        <DevMegaAd />
+        <NewEraSpotlight />
       </div>
 
       {/* 4 Calibrated Spec Plates */}
