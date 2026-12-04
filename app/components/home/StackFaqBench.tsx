@@ -13,17 +13,13 @@ import {
   registerGsap,
 } from "@/app/components/motion";
 import { useLang } from "@/app/lib/i18n";
+import StackLoop from "@/app/components/StackLoop";
 
 registerGsap();
 
 interface SpecRow {
   readonly k: string;
   readonly v: string;
-}
-
-interface TechCell {
-  readonly name: string;
-  readonly cat: string;
 }
 
 interface FaqEntry {
@@ -38,21 +34,6 @@ const STACK_SPECS: readonly SpecRow[] = [
   { k: "Runtime", v: "Linux, Android, Edge" },
   { k: "Frameworks", v: "Next.js, React, FastAPI" },
   { k: "Databases", v: "PostgreSQL, Redis, SQLite" },
-];
-
-const TECH_STACK: readonly TechCell[] = [
-  { name: "Next.js", cat: "Framework" },
-  { name: "React", cat: "UI" },
-  { name: "Python", cat: "Lang" },
-  { name: "C++", cat: "System" },
-  { name: "Arch Linux", cat: "OS" },
-  { name: "Android ROMs", cat: "Platform" },
-  { name: "TailwindCSS", cat: "Styling" },
-  { name: "PostgreSQL", cat: "DB" },
-  { name: "Docker", cat: "Infra" },
-  { name: "PyTorch", cat: "ML" },
-  { name: "Node.js", cat: "Runtime" },
-  { name: "Nginx", cat: "Server" },
 ];
 
 const FAQS: readonly FaqEntry[] = [
@@ -110,27 +91,6 @@ export function StackFaqBench() {
           });
         }
 
-        const alloyGrid = root.querySelector<HTMLElement>("[data-alloy-grid]");
-        const cells = alloyGrid
-          ? gsap.utils.toArray<HTMLElement>("[data-reveal]", alloyGrid)
-          : [];
-        if (alloyGrid && cells.length > 0) {
-          gsap.from(cells, {
-            y: 14,
-            scale: 0.988,
-            duration: 0.36,
-            stagger: 0.025,
-            ease: "power3.out",
-            force3D: true,
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: alloyGrid,
-              start: "top 90%",
-              end: "max",
-              once: true,
-            },
-          });
-        }
       });
     },
     { scope: rootRef }
@@ -203,30 +163,9 @@ export function StackFaqBench() {
               </dl>
             </div>
 
-            <div
-              data-alloy-grid=""
-              className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-3.5 lg:col-span-7"
-            >
-              {TECH_STACK.map((tech) => (
-                <div
-                  key={tech.name}
-                  data-reveal=""
-                  className="group plate-recess chamfer-sm flex min-h-[96px] flex-col justify-between gap-3 p-4 text-start transition-colors duration-200 motion-reduce:transition-none sm:p-5 [@media(hover:hover)]:hover:bg-plate"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="font-sans text-[15px] font-semibold leading-snug text-ink sm:text-base">
-                      <bdi dir="ltr">{tech.name}</bdi>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-1.5 w-3.5 shrink-0 bg-seam-strong transition-colors duration-200 motion-reduce:transition-none [@media(hover:hover)]:group-hover:bg-volt-ink"
-                    />
-                  </div>
-                  <span className="text-xs font-medium text-ink-mute">
-                    {t(tech.cat)}
-                  </span>
-                </div>
-              ))}
+            {/* Tech logo marquee (from the original site) — replaces the boxed cells. */}
+            <div className="min-w-0 lg:col-span-7 lg:self-center">
+              <StackLoop />
             </div>
           </div>
         </div>

@@ -17,7 +17,6 @@ import {
   NginxLogo,
 } from "./icons/brand";
 import { useLang } from "../lib/i18n";
-import { useBrandColors } from "../lib/useBrandColors";
 
 type Tech = { name: string; cat: string; Icon: React.ComponentType<{ size?: number | string }> };
 
@@ -39,12 +38,11 @@ const TECH: Tech[] = [
 
 /**
  * Tech Stack marquee (5B.2.7) — replaces the static `.stack-grid` cells.
- * Logos are monochrome and inherit `color: var(--ink-soft)`; hover is the
- * brand accent for every logo (never per-brand colors).
+ * Logos are monochrome and inherit `text-ink-dim`; hover is Kiln Volt for
+ * every logo (never per-brand colors). Styled with Kiln tokens only.
  */
 export default function StackLoop() {
   const { t, dir } = useLang();
-  const brand = useBrandColors();
   const [phone, setPhone] = useState(false);
 
   useEffect(() => {
@@ -57,18 +55,18 @@ export default function StackLoop() {
 
   const logos: LogoItem[] = TECH.map(({ name, cat, Icon }) => ({
     node: (
-      <span className="stack-logo">
+      <span className="inline-flex flex-col items-center gap-1.5 text-ink-dim">
         <Icon size={phone ? 22 : 28} />
-        <span className="stack-logo-cat">{t(cat)}</span>
+        <span className="font-mono text-[0.5rem] uppercase tracking-[0.08em] text-ink-mute">{t(cat)}</span>
       </span>
     ),
     title: name,
     ariaLabel: name,
-    hoverColor: brand.accent,
+    hoverColor: "var(--volt-ink)",
   }));
 
   return (
-    <div className="stack-loop">
+    <div className="min-w-0">
       <LogoLoop
         logos={logos}
         speed={60}
@@ -78,7 +76,7 @@ export default function StackLoop() {
         hoverSpeed={0}
         scaleOnHover
         fadeOut
-        fadeOutColor="var(--panel)"
+        fadeOutColor="var(--canvas)"
         labels="below"
         muted={0.35}
         draggable
