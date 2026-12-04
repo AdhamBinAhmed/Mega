@@ -436,6 +436,7 @@ const AR: Record<string, string> = {
   "Drag & drop a background image, or click to browse": "اسحب وأفلت صورة خلفية، أو انقر للتصفّح",
   "Custom Links": "روابط مخصّصة",
   "Add anything — LinkedIn, portfolio, anything else": "أضف أي شيء — لينكدإن، بورتفوليو، أو غير ذلك",
+  "Add Custom Link": "إضافة رابط مخصّص",
   "+ Add Custom Link": "+ إضافة رابط مخصّص",
   "Remove": "إزالة",
   "Live Preview": "معاينة مباشرة",

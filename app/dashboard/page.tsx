@@ -5,15 +5,25 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   FiArrowUpRight,
+  FiBox,
   FiCamera,
+  FiCheck,
+  FiChevronDown,
+  FiCircle,
+  FiCompass,
+  FiCopy,
   FiDisc,
   FiImage,
   FiLayers,
   FiMaximize2,
   FiMonitor,
+  FiPlus,
   FiRadio,
+  FiRefreshCw,
+  FiSmartphone,
   FiStar,
   FiSun,
+  FiTrash2,
   FiWind,
   FiZap,
 } from "react-icons/fi";
@@ -31,6 +41,15 @@ import "./dashboard.css";
 import "../[subdomain]/subdomain-bg.css";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+const ACCENT_THEMES = [
+  { id: "blue", label: "Electric Blue", swatch: "#38bdf8" },
+  { id: "purple", label: "Deep Purple", swatch: "#a78bfa" },
+  { id: "emerald", label: "Neon Emerald", swatch: "#34d399" },
+  { id: "rose", label: "Cyber Rose", swatch: "#fb7185" },
+  { id: "amber", label: "Solar Amber", swatch: "#fbbf24" },
+  { id: "slate", label: "Monochrome Slate", swatch: "#94a3b8" },
+] as const;
 
 function normalizeExternalUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -436,6 +455,9 @@ export default function DashboardPage() {
   }
 
   const isLive = isEditing && !!formData.subdomain;
+  const activeAccent =
+    ACCENT_THEMES.find((item) => item.id === formData.themeColor) ?? ACCENT_THEMES[0];
+  const displaySubdomain = (formData.subdomain || "yourname").toLowerCase();
 
   return (
     <div className="create-root">
@@ -479,7 +501,8 @@ export default function DashboardPage() {
                 </span>
                 <div className="status-url">{(formData.subdomain || "yourname").toLowerCase()}.megadevs.site</div>
                 <button type="button" className="copy-btn" data-cursor="copy" onClick={handleCopyLink}>
-                  {copiedLink ? t("Copied ✓") : t("Copy Link")}
+                  {copiedLink ? <FiCheck aria-hidden="true" size={14} /> : <FiCopy aria-hidden="true" size={14} />}
+                  <span>{copiedLink ? t("Copied ✓") : t("Copy Link")}</span>
                 </button>
               </div>
             )}
@@ -530,7 +553,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Basics")}</div>
                     <div className="form-section-desc">{t("Your identity on the network")}</div>
                   </div>
-                  <span className="form-section-chevron">▾</span>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["01"]}>
 
@@ -580,7 +603,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Profile Photo")}</div>
                     <div className="form-section-desc">{t("Shown on your avatar ring")}</div>
                   </div>
-                  <span className="form-section-chevron">▾</span>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["02"]}>
 
@@ -630,7 +653,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Social Links")}</div>
                     <div className="form-section-desc">{t("Where people can reach you")}</div>
                   </div>
-                  <span className="form-section-chevron">▾</span>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["03"]}>
 
@@ -694,7 +717,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Appearance")}</div>
                     <div className="form-section-desc">{t("Background, accent color & effects")}</div>
                   </div>
-                  <span className="form-section-chevron">▾</span>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["04"]}>
 
@@ -726,13 +749,25 @@ export default function DashboardPage() {
                   <div className="form-group">
                     <label className="label">{t("Accent Color Theme")}</label>
                     <select className="select" name="themeColor" value={formData.themeColor} onChange={handleChange}>
-                      <option value="blue">Electric Blue</option>
-                      <option value="purple">Deep Purple</option>
-                      <option value="emerald">Neon Emerald</option>
-                      <option value="rose">Cyber Rose</option>
-                      <option value="amber">Solar Amber</option>
-                      <option value="slate">Monochrome Slate</option>
+                      {ACCENT_THEMES.map((theme) => (
+                        <option key={theme.id} value={theme.id}>{theme.label}</option>
+                      ))}
                     </select>
+                    <div className="swatch-row" role="group" aria-label={t("Accent Color Theme")}>
+                      {ACCENT_THEMES.map((theme) => (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          className={`swatch-btn ${formData.themeColor === theme.id ? "active" : ""}`}
+                          title={theme.label}
+                          aria-label={theme.label}
+                          aria-pressed={formData.themeColor === theme.id}
+                          onClick={() => setFormData((f) => ({ ...f, themeColor: theme.id }))}
+                        >
+                          <span className="swatch-dot" style={{ background: theme.swatch }} />
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {formData.backgroundStyle === "custom" && (
@@ -788,6 +823,7 @@ export default function DashboardPage() {
                   )}
                 </div>
 
+                <div className="effects-grid" style={formData.proDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
                 <div className="toggle-row">
                   <input
                     type="checkbox"
@@ -796,7 +832,10 @@ export default function DashboardPage() {
                     checked={formData.glassyEffect}
                     onChange={handleChange}
                   />
-                  <label htmlFor="glassyEffect">Enable Glassy Effect (Translucent frosted buttons)</label>
+                  <label htmlFor="glassyEffect">
+                    <FiBox aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Glassy Effect (Frosted translucent buttons)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -807,7 +846,10 @@ export default function DashboardPage() {
                     checked={formData.cursorSpotlight}
                     onChange={handleChange}
                   />
-                  <label htmlFor="cursorSpotlight">Cursor Spotlight (Glow follows the visitor&apos;s mouse)</label>
+                  <label htmlFor="cursorSpotlight">
+                    <FiCompass aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Cursor Spotlight (Glow follows the mouse)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -818,7 +860,10 @@ export default function DashboardPage() {
                     checked={formData.tiltEffect}
                     onChange={handleChange}
                   />
-                  <label htmlFor="tiltEffect">3D Tilt (Card tilts toward the cursor)</label>
+                  <label htmlFor="tiltEffect">
+                    <FiLayers aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>3D Tilt (Card tilts toward cursor)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -829,7 +874,10 @@ export default function DashboardPage() {
                     checked={formData.particlesEffect}
                     onChange={handleChange}
                   />
-                  <label htmlFor="particlesEffect">Ambient Particles (Floating light specks in the card)</label>
+                  <label htmlFor="particlesEffect">
+                    <FiCircle aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Ambient Particles (Floating light specks)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -840,7 +888,10 @@ export default function DashboardPage() {
                     checked={formData.gradientBorder}
                     onChange={handleChange}
                   />
-                  <label htmlFor="gradientBorder">Animated Gradient Border (Spinning accent-color ring)</label>
+                  <label htmlFor="gradientBorder">
+                    <FiDisc aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Animated Gradient Border (Spinning ring)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -853,7 +904,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="holographicFoil">
                     <FiLayers aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Holographic Foil Sheen (Iridescent rainbow prism sweep)</span>
+                    <span>Holographic Foil Sheen (Prism sweep)</span>
                   </label>
                 </div>
 
@@ -867,7 +918,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="cyberGlitch">
                     <FiZap aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Cyberpunk Text Glitch (Digital RGB channel split on text)</span>
+                    <span>Cyberpunk Text Glitch (RGB channel split)</span>
                   </label>
                 </div>
 
@@ -881,7 +932,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="levitationFloat">
                     <FiWind aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>3D Zero-Gravity Float (Smooth continuous levitation bobbing)</span>
+                    <span>3D Zero-Gravity Float (Smooth levitation)</span>
                   </label>
                 </div>
 
@@ -895,7 +946,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="neonPulse">
                     <FiDisc aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Neon Outer Aura Pulse (Pulsing multi-layer ambient glow)</span>
+                    <span>Neon Outer Aura Pulse (Ambient glow)</span>
                   </label>
                 </div>
 
@@ -909,7 +960,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="sonarPulse">
                     <FiRadio aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Avatar Sonar Ripples (Radar wave pulse radiating behind photo)</span>
+                    <span>Avatar Sonar Ripples (Radar pulse)</span>
                   </label>
                 </div>
 
@@ -923,7 +974,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="scanlineEffect">
                     <FiMonitor aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>CRT Matrix Scanlines (Futuristic retro display lines overlay)</span>
+                    <span>CRT Matrix Scanlines (Retro display lines)</span>
                   </label>
                 </div>
 
@@ -937,7 +988,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="shineSweep">
                     <FiSun aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Glint Shine Sweep (Diagonal light glides across the card)</span>
+                    <span>Glint Shine Sweep (Diagonal light glide)</span>
                   </label>
                 </div>
 
@@ -951,7 +1002,7 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="borderBeam">
                     <FiMaximize2 aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Border Light Beam (Glowing accent beam orbits the edge)</span>
+                    <span>Border Light Beam (Orbiting edge beam)</span>
                   </label>
                 </div>
 
@@ -965,8 +1016,9 @@ export default function DashboardPage() {
                   />
                   <label htmlFor="starfield">
                     <FiStar aria-hidden="true" className="toggle-icon" size={15} />
-                    <span>Twinkling Starfield (Animated stars shimmer behind content)</span>
+                    <span>Twinkling Starfield (Animated star layer)</span>
                   </label>
+                </div>
                 </div>
                 </CollapseBody>
               </div>
@@ -978,7 +1030,7 @@ export default function DashboardPage() {
                     <div className="form-section-title">{t("Custom Links")}</div>
                     <div className="form-section-desc">{t("Add anything — LinkedIn, portfolio, anything else")}</div>
                   </div>
-                  <span className="form-section-chevron">▾</span>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["05"]}>
 
@@ -1002,19 +1054,24 @@ export default function DashboardPage() {
                     />
                     <button
                       type="button"
+                      data-cursor="inspect"
                       onClick={() => handleRemoveCustomLink(index)}
                       className="link-remove-btn"
+                      aria-label={t("Remove")}
                     >
-                      {t("Remove")}
+                      <FiTrash2 aria-hidden="true" size={14} />
+                      <span>{t("Remove")}</span>
                     </button>
                   </div>
                 ))}
                 <button
                   type="button"
+                  data-cursor="build"
                   onClick={handleAddCustomLink}
                   className="link-add-btn"
                 >
-                  {t("+ Add Custom Link")}
+                  <FiPlus aria-hidden="true" size={15} />
+                  <span>{t("Add Custom Link")}</span>
                 </button>
                 </CollapseBody>
               </div>
@@ -1023,67 +1080,143 @@ export default function DashboardPage() {
             {/* ── LIVE PREVIEW ── */}
             <div className="preview-col">
               <div className="preview-sticky">
-                <div className="preview-label">
-                  <span className="preview-label-dot" /> {t("Live Preview")}
-                </div>
-                <div className="preview-controls" role="group" aria-label={t("Preview device") }>
-                  <div className="preview-device-switch">
-                    <button type="button" className={previewDevice === "desktop" ? "active" : ""} onClick={() => setPreviewDevice("desktop")}>▭ {t("Desktop")}</button>
-                    <button type="button" className={previewDevice === "phone" ? "active" : ""} onClick={() => setPreviewDevice("phone")}>▯ {t("Phone")}</button>
-                  </div>
-                  <button type="button" className="preview-refresh" onClick={() => setPreviewKey((key) => key + 1)} title={t("Restart preview animations")}>↻</button>
-                </div>
-                <div className="browser-chrome glass-panel">
-                  <div className="browser-dots"><span /><span /><span /></div>
-                  <div className="browser-url">{(formData.subdomain || "yourname").toLowerCase()}.megadevs.site</div>
-                  {isLive && <a className="preview-open" href={`https://${formData.subdomain.toLowerCase()}.megadevs.site`} target="_blank" rel="noopener noreferrer">↗</a>}
-                </div>
-                <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
-                  {formData.proDesign ? (
-                    deferredPreviewProfile.name ? (
-                      <div className="preview-pro-wrap">
-                        <ProProfile profile={deferredPreviewProfile} preview />
+                <div className="preview-bench glass-card">
+                  <span aria-hidden="true" className="preview-bench-bar" />
+
+                  <div className="preview-header">
+                    <div className="preview-meta">
+                      <div className="preview-label">
+                        <span className="preview-label-dot" />
+                        <span>{t("Live Preview")}</span>
                       </div>
-                    ) : (
-                      <div style={{ position: "relative", zIndex: 1, padding: "80px 24px", textAlign: "center", color: "var(--muted)", fontFamily: "var(--font-mono)", fontSize: "0.8rem" }}>
-                        {t("Fill in your name to see a live preview")}
-                      </div>
-                    )
-                  ) : (
-                  <>
-                  {formData.backgroundStyle === "bg-grid" && <div className="bg-grid" />}
-                  {(formData.backgroundStyle === "bg-grid" || formData.backgroundStyle === "bg-glow") && <div className="bg-glow" />}
-                  {formData.backgroundStyle === "noise" && <div className="noise" />}
-                  {formData.backgroundStyle === "bg-aurora" && <div className="bg-aurora" />}
-                  {formData.backgroundStyle === "bg-cyber" && <div className="bg-cyber" />}
-                  {formData.backgroundStyle === "bg-stars" && <div className="bg-stars" />}
-                  {formData.backgroundStyle === "bg-holo" && <div className="bg-holo" />}
-                  {formData.backgroundStyle === "bg-glass" && <div className="bg-glass-orbs" />}
-                  {formData.backgroundStyle === "bg-mesh" && <div className="bg-mesh" />}
-                  {formData.backgroundStyle === "bg-matrix" && <div className="bg-matrix" />}
-                  {formData.backgroundStyle === "bg-vapor" && <div className="bg-vapor" />}
-                  {formData.backgroundStyle === "bg-topo" && <div className="bg-topo" />}
-                  {formData.backgroundStyle === "bg-bokeh" && <div className="bg-bokeh" />}
-                  {formData.backgroundStyle === "bg-liquid" && <div className="bg-liquid" />}
-                  {formData.backgroundStyle === "bg-nebula" && <div className="bg-nebula" />}
-                  {formData.backgroundStyle === "bg-plasma" && <div className="bg-plasma" />}
-                  {formData.backgroundStyle === "bg-circuit" && <div className="bg-circuit" />}
-                  {formData.backgroundStyle === "custom" && bgImagePreview && (
-                    <div style={{
-                      position: "absolute", inset: 0, pointerEvents: "none",
-                      backgroundImage: `url(${bgImagePreview})`, backgroundSize: "cover",
-                      backgroundPosition: "center", opacity: 0.3,
-                    }} />
-                  )}
-                  {deferredPreviewProfile.name ? (
-                    <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
-                  ) : (
-                    <div style={{ position: "relative", zIndex: 1, padding: "80px 24px", textAlign: "center", color: "var(--muted)", fontFamily: "var(--font-mono)", fontSize: "0.8rem" }}>
-                      Fill in your name to see a live preview
+                      <span className="preview-mode-pill">
+                        <span
+                          className="preview-mode-swatch"
+                          style={{ background: formData.proDesign ? "var(--volt)" : activeAccent.swatch }}
+                        />
+                        <span>{formData.proDesign ? t("Pro Design") : activeAccent.label}</span>
+                      </span>
                     </div>
-                  )}
-                  </>
-                  )}
+
+                    <div className="preview-controls" role="group" aria-label={t("Preview device")}>
+                      <div className="preview-device-switch">
+                        <button
+                          type="button"
+                          data-cursor="inspect"
+                          className={previewDevice === "desktop" ? "active" : ""}
+                          onClick={() => setPreviewDevice("desktop")}
+                        >
+                          <FiMonitor aria-hidden="true" size={13} />
+                          <span>{t("Desktop")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          data-cursor="inspect"
+                          className={previewDevice === "phone" ? "active" : ""}
+                          onClick={() => setPreviewDevice("phone")}
+                        >
+                          <FiSmartphone aria-hidden="true" size={13} />
+                          <span>{t("Phone")}</span>
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        data-cursor="inspect"
+                        className="preview-refresh"
+                        onClick={() => setPreviewKey((key) => key + 1)}
+                        title={t("Restart preview animations")}
+                        aria-label={t("Restart preview animations")}
+                      >
+                        <FiRefreshCw aria-hidden="true" size={13} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="browser-chrome">
+                    <div className="browser-dots"><span /><span /><span /></div>
+                    <div className="browser-url">{displaySubdomain}.megadevs.site</div>
+                    {isLive ? (
+                      <a
+                        className="preview-open"
+                        data-cursor="launch"
+                        href={`/${displaySubdomain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={t("View Live Site")}
+                        aria-label={t("View Live Site")}
+                      >
+                        <FiArrowUpRight aria-hidden="true" size={14} className="rtl:-scale-x-100" />
+                      </a>
+                    ) : (
+                      <span className="browser-mode-tag">{formData.proDesign ? "PRO" : "CARD"}</span>
+                    )}
+                  </div>
+
+                  <div className={`preview-stage preview-stage--${previewDevice}`}>
+                    <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
+                      {formData.proDesign ? (
+                        deferredPreviewProfile.name ? (
+                          <div className="preview-pro-wrap">
+                            <ProProfile profile={deferredPreviewProfile} preview />
+                          </div>
+                        ) : (
+                          <div className="preview-empty">
+                            <div className="preview-empty-card">
+                              <div className="preview-empty-avatar" style={{ borderColor: "var(--volt)" }} />
+                              <div className="preview-empty-line preview-empty-line--title" />
+                              <div className="preview-empty-line preview-empty-line--sub" />
+                              <div className="preview-empty-chips">
+                                <span /><span /><span />
+                              </div>
+                            </div>
+                            <p className="preview-empty-text">{t("Fill in your name to see a live preview")}</p>
+                          </div>
+                        )
+                      ) : (
+                        <>
+                          {formData.backgroundStyle === "bg-grid" && <div className="bg-grid" />}
+                          {(formData.backgroundStyle === "bg-grid" || formData.backgroundStyle === "bg-glow") && <div className="bg-glow" />}
+                          {formData.backgroundStyle === "noise" && <div className="noise" />}
+                          {formData.backgroundStyle === "bg-aurora" && <div className="bg-aurora" />}
+                          {formData.backgroundStyle === "bg-cyber" && <div className="bg-cyber" />}
+                          {formData.backgroundStyle === "bg-stars" && <div className="bg-stars" />}
+                          {formData.backgroundStyle === "bg-holo" && <div className="bg-holo" />}
+                          {formData.backgroundStyle === "bg-glass" && <div className="bg-glass-orbs" />}
+                          {formData.backgroundStyle === "bg-mesh" && <div className="bg-mesh" />}
+                          {formData.backgroundStyle === "bg-matrix" && <div className="bg-matrix" />}
+                          {formData.backgroundStyle === "bg-vapor" && <div className="bg-vapor" />}
+                          {formData.backgroundStyle === "bg-topo" && <div className="bg-topo" />}
+                          {formData.backgroundStyle === "bg-bokeh" && <div className="bg-bokeh" />}
+                          {formData.backgroundStyle === "bg-liquid" && <div className="bg-liquid" />}
+                          {formData.backgroundStyle === "bg-nebula" && <div className="bg-nebula" />}
+                          {formData.backgroundStyle === "bg-plasma" && <div className="bg-plasma" />}
+                          {formData.backgroundStyle === "bg-circuit" && <div className="bg-circuit" />}
+                          {formData.backgroundStyle === "custom" && bgImagePreview && (
+                            <div style={{
+                              position: "absolute", inset: 0, pointerEvents: "none",
+                              backgroundImage: `url(${bgImagePreview})`, backgroundSize: "cover",
+                              backgroundPosition: "center", opacity: 0.3,
+                            }} />
+                          )}
+                          {deferredPreviewProfile.name ? (
+                            <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
+                          ) : (
+                            <div className="preview-empty">
+                              <div className="preview-empty-card">
+                                <div className="preview-empty-avatar" style={{ borderColor: activeAccent.swatch }} />
+                                <div className="preview-empty-line preview-empty-line--title" />
+                                <div className="preview-empty-line preview-empty-line--sub" />
+                                <div className="preview-empty-chips">
+                                  <span /><span /><span />
+                                </div>
+                              </div>
+                              <p className="preview-empty-text">{t("Fill in your name to see a live preview")}</p>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1091,8 +1224,12 @@ export default function DashboardPage() {
 
           {/* ── SAVE BAR ── */}
           <div className="save-bar glass-panel">
-            <div className="save-bar-info">
-              {isSubmitting ? t("Saving changes...") : isEditing ? t("Editing existing profile") : t("Ready to launch")}
+            <div className="save-bar-meta">
+              <span className="save-bar-dot" />
+              <div className="save-bar-info">
+                <strong>{isSubmitting ? t("Saving changes...") : isEditing ? t("Editing existing profile") : t("Ready to launch")}</strong>
+                <span className="save-bar-url">{displaySubdomain}.megadevs.site</span>
+              </div>
             </div>
             <button type="submit" form="profile-form" className="submit-btn" data-cursor="launch" disabled={isSubmitting}>
               <span>{isSubmitting ? t("Saving...") : (isEditing ? t("Save Changes") : t("Launch Profile"))}</span>
