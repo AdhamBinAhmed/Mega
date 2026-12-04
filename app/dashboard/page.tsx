@@ -3,6 +3,20 @@
 import { useState, useEffect, useDeferredValue } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
+import {
+  FiArrowUpRight,
+  FiCamera,
+  FiDisc,
+  FiImage,
+  FiLayers,
+  FiMaximize2,
+  FiMonitor,
+  FiRadio,
+  FiStar,
+  FiSun,
+  FiWind,
+  FiZap,
+} from "react-icons/fi";
 import { collection, doc, getDoc, query, where, getDocs } from "firebase/firestore";
 // Firebase storage imports removed for Cloudinary
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
@@ -17,6 +31,13 @@ import "./dashboard.css";
 import "../[subdomain]/subdomain-bg.css";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+function normalizeExternalUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^(https?:\/\/|mailto:|tel:|\/)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
 
 function CollapseBody({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -174,9 +195,21 @@ export default function DashboardPage() {
     setFormData({ ...formData, customLinks: newLinks });
   };
 
-  const handleCopyLink = () => {
+  const handleCopyLink = async () => {
     if (!formData.subdomain) return;
-    navigator.clipboard?.writeText(`https://${formData.subdomain.toLowerCase()}.megadevs.site`);
+    const url = `https://${formData.subdomain.toLowerCase()}.megadevs.site`;
+    try {
+      await navigator.clipboard?.writeText(url);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = url;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
@@ -186,7 +219,9 @@ export default function DashboardPage() {
     setError("");
     setSuccess(false);
 
-    if (!formData.subdomain || !formData.name) {
+    const trimmedName = formData.name.trim();
+    if (!formData.subdomain.trim() || !trimmedName) {
+      setOpenSections((s) => ({ ...s, "01": true }));
       setError(t("Subdomain and Name are required."));
       return;
     }
@@ -199,13 +234,25 @@ export default function DashboardPage() {
     // Normalize + validate the subdomain.
     const cleanSubdomain = cleanSlug(formData.subdomain);
     if (!cleanSubdomain) {
+      setOpenSections((s) => ({ ...s, "01": true }));
       setError(t("Please choose a valid subdomain (letters, numbers, hyphens)."));
       return;
     }
     if (!isEditing && isReservedSlug(cleanSubdomain)) {
+      setOpenSections((s) => ({ ...s, "01": true }));
       setError(t(`"${cleanSubdomain}" is a reserved name. Please choose another.`));
       return;
     }
+
+    const normalizedTelegram = normalizeExternalUrl(formData.telegram);
+    const normalizedGithub = normalizeExternalUrl(formData.github);
+    const normalizedInstagram = normalizeExternalUrl(formData.instagram);
+    const normalizedFacebook = normalizeExternalUrl(formData.facebook);
+    const normalizedCustomLinks = formData.customLinks.map((link) => ({
+      ...link,
+      title: link.title.trim(),
+      url: normalizeExternalUrl(link.url),
+    }));
 
     setIsSubmitting(true);
     try {
@@ -270,16 +317,16 @@ export default function DashboardPage() {
       await addQuotaWrite(batch, user.uid);
       batch.set(doc(db, "profiles", cleanSubdomain), {
         uid: user.uid,
-        name: formData.name,
-        role: formData.role,
+        name: trimmedName,
+        role: formData.role.trim(),
         photoUrl: finalPhotoUrl,
         customBgUrl: finalCustomBgUrl,
-        telegram: formData.telegram,
-        github: formData.github,
-        phone: formData.phone,
-        instagram: formData.instagram,
-        facebook: formData.facebook,
-        whatsapp: formData.whatsapp,
+        telegram: normalizedTelegram,
+        github: normalizedGithub,
+        phone: formData.phone.trim(),
+        instagram: normalizedInstagram,
+        facebook: normalizedFacebook,
+        whatsapp: formData.whatsapp.trim(),
         backgroundStyle: formData.backgroundStyle,
         themeColor: formData.themeColor,
         proDesign: formData.proDesign,
@@ -297,8 +344,8 @@ export default function DashboardPage() {
         shineSweep: formData.shineSweep,
         borderBeam: formData.borderBeam,
         starfield: formData.starfield,
-        gmail: formData.gmail,
-        customLinks: formData.customLinks,
+        gmail: formData.gmail.trim(),
+        customLinks: normalizedCustomLinks,
         updatedAt: new Date().toISOString(),
       }, { merge: true });
 
@@ -310,7 +357,16 @@ export default function DashboardPage() {
       await Promise.race([batch.commit(), timeoutPromise]);
 
       console.log("Firebase write successful!");
-      setFormData((f) => ({ ...f, subdomain: cleanSubdomain }));
+      setFormData((f) => ({
+        ...f,
+        subdomain: cleanSubdomain,
+        name: trimmedName,
+        telegram: normalizedTelegram,
+        github: normalizedGithub,
+        instagram: normalizedInstagram,
+        facebook: normalizedFacebook,
+        customLinks: normalizedCustomLinks,
+      }));
       setIsEditing(true);
       setSuccess(true);
     } catch (err: unknown) {
@@ -390,10 +446,19 @@ export default function DashboardPage() {
           {/* DASH ACTIONS */}
           <div className="dash-actions">
             {isLive && (
-              <a href={`/${formData.subdomain.toLowerCase()}`} target="_blank" rel="noopener noreferrer" className="back-btn">{t("↗ View Live Site")}</a>
+              <a
+                href={`/${formData.subdomain.toLowerCase()}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="back-btn"
+                data-cursor="launch"
+              >
+                <FiArrowUpRight aria-hidden="true" className="rtl:-scale-x-100" />
+                <span>{t("View Live Site")}</span>
+              </a>
             )}
-            <Link href="/builder" className="back-btn">{t("Website Builder")}</Link>
-            <button type="button" className="theme-btn" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
+            <Link href="/builder" className="back-btn" data-cursor="launch">{t("Website Builder")}</Link>
+            <button type="button" className="theme-btn" data-cursor="inspect" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
           </div>
 
           {/* DASH HEADER */}
@@ -413,7 +478,7 @@ export default function DashboardPage() {
                   <span className="status-dot" /> {isLive ? t("Live") : t("Draft")}
                 </span>
                 <div className="status-url">{(formData.subdomain || "yourname").toLowerCase()}.megadevs.site</div>
-                <button type="button" className="copy-btn" onClick={handleCopyLink}>
+                <button type="button" className="copy-btn" data-cursor="copy" onClick={handleCopyLink}>
                   {copiedLink ? t("Copied ✓") : t("Copy Link")}
                 </button>
               </div>
@@ -433,6 +498,7 @@ export default function DashboardPage() {
             <button
               type="button"
               className={`pro-toggle-btn ${formData.proDesign ? "is-on" : ""}`}
+              data-cursor="build"
               onClick={() => setFormData((f) => ({ ...f, proDesign: !f.proDesign }))}
             >
               {formData.proDesign ? t("✓ Enabled — Turn Off") : t("Enable Pro Design")}
@@ -455,7 +521,7 @@ export default function DashboardPage() {
 
           <div className="dashboard-layout">
             {/* ── FORM ── */}
-            <form id="profile-form" className="form form-col" onSubmit={handleSubmit}>
+            <form id="profile-form" className="form form-col" onSubmit={handleSubmit} noValidate>
 
               <div className={`form-section glass-card ${openSections["01"] ? "open" : ""}`}>
                 <button type="button" className="form-section-head" onClick={() => toggleSection("01")}>
@@ -519,11 +585,20 @@ export default function DashboardPage() {
                 <CollapseBody open={openSections["02"]}>
 
                 <div
+                  role="button"
+                  tabIndex={0}
+                  data-cursor="build"
                   className={`dropzone ${isDragging ? "dragging" : ""}`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   onClick={() => document.getElementById("fileInput")?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      document.getElementById("fileInput")?.click();
+                    }
+                  }}
                 >
                   {imagePreview ? (
                     <>
@@ -532,7 +607,7 @@ export default function DashboardPage() {
                     </>
                   ) : (
                     <>
-                      <div style={{ fontSize: "2rem", marginBottom: "8px" }}>📸</div>
+                      <FiCamera aria-hidden="true" size={28} style={{ color: "var(--volt-ink)", margin: "0 auto 8px", display: "block" }} />
                       <span style={{ fontSize: "0.9rem" }}>{t("Drag & drop an image, or click to browse")}</span>
                     </>
                   )}
@@ -541,6 +616,7 @@ export default function DashboardPage() {
                     id="fileInput"
                     accept="image/*"
                     style={{ display: "none" }}
+                    onClick={(e) => e.stopPropagation()}
                     onChange={handleFileChange}
                   />
                 </div>
@@ -663,6 +739,9 @@ export default function DashboardPage() {
                     <div className="form-group" style={{ gridColumn: "1 / -1" }}>
                       <label className="label">{t("Custom Background Image")}</label>
                       <div
+                        role="button"
+                        tabIndex={0}
+                        data-cursor="build"
                         className={`dropzone ${isDraggingBg ? "dragging" : ""}`}
                         onDragOver={(e) => { e.preventDefault(); setIsDraggingBg(true); }}
                         onDragLeave={() => setIsDraggingBg(false)}
@@ -674,6 +753,12 @@ export default function DashboardPage() {
                           }
                         }}
                         onClick={() => document.getElementById("bgFileInput")?.click()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            document.getElementById("bgFileInput")?.click();
+                          }
+                        }}
                       >
                         {bgImagePreview ? (
                           <>
@@ -682,7 +767,7 @@ export default function DashboardPage() {
                           </>
                         ) : (
                           <>
-                            <div style={{ fontSize: "2rem", marginBottom: "8px" }}>🖼️</div>
+                            <FiImage aria-hidden="true" size={28} style={{ color: "var(--volt-ink)", margin: "0 auto 8px", display: "block" }} />
                             <span style={{ fontSize: "0.9rem" }}>{t("Drag & drop a background image, or click to browse")}</span>
                           </>
                         )}
@@ -691,6 +776,7 @@ export default function DashboardPage() {
                           id="bgFileInput"
                           accept="image/*"
                           style={{ display: "none" }}
+                          onClick={(e) => e.stopPropagation()}
                           onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
                               handleBgFile(e.target.files[0]);
@@ -765,7 +851,10 @@ export default function DashboardPage() {
                     checked={formData.holographicFoil}
                     onChange={handleChange}
                   />
-                  <label htmlFor="holographicFoil">✨ Holographic Foil Sheen (Iridescent rainbow prism sweep)</label>
+                  <label htmlFor="holographicFoil">
+                    <FiLayers aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Holographic Foil Sheen (Iridescent rainbow prism sweep)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -776,7 +865,10 @@ export default function DashboardPage() {
                     checked={formData.cyberGlitch}
                     onChange={handleChange}
                   />
-                  <label htmlFor="cyberGlitch">⚡ Cyberpunk Text Glitch (Digital RGB channel split on text)</label>
+                  <label htmlFor="cyberGlitch">
+                    <FiZap aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Cyberpunk Text Glitch (Digital RGB channel split on text)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -787,7 +879,10 @@ export default function DashboardPage() {
                     checked={formData.levitationFloat}
                     onChange={handleChange}
                   />
-                  <label htmlFor="levitationFloat">🛸 3D Zero-Gravity Float (Smooth continuous levitation bobbing)</label>
+                  <label htmlFor="levitationFloat">
+                    <FiWind aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>3D Zero-Gravity Float (Smooth continuous levitation bobbing)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -798,7 +893,10 @@ export default function DashboardPage() {
                     checked={formData.neonPulse}
                     onChange={handleChange}
                   />
-                  <label htmlFor="neonPulse">🔮 Neon Outer Aura Pulse (Pulsing multi-layer ambient glow)</label>
+                  <label htmlFor="neonPulse">
+                    <FiDisc aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Neon Outer Aura Pulse (Pulsing multi-layer ambient glow)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -809,7 +907,10 @@ export default function DashboardPage() {
                     checked={formData.sonarPulse}
                     onChange={handleChange}
                   />
-                  <label htmlFor="sonarPulse">📡 Avatar Sonar Ripples (Radar wave pulse radiating behind photo)</label>
+                  <label htmlFor="sonarPulse">
+                    <FiRadio aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Avatar Sonar Ripples (Radar wave pulse radiating behind photo)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -820,7 +921,10 @@ export default function DashboardPage() {
                     checked={formData.scanlineEffect}
                     onChange={handleChange}
                   />
-                  <label htmlFor="scanlineEffect">📺 CRT Matrix Scanlines (Futuristic retro display lines overlay)</label>
+                  <label htmlFor="scanlineEffect">
+                    <FiMonitor aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>CRT Matrix Scanlines (Futuristic retro display lines overlay)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -831,7 +935,10 @@ export default function DashboardPage() {
                     checked={formData.shineSweep}
                     onChange={handleChange}
                   />
-                  <label htmlFor="shineSweep">💫 Glint Shine Sweep (Diagonal light glides across the card)</label>
+                  <label htmlFor="shineSweep">
+                    <FiSun aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Glint Shine Sweep (Diagonal light glides across the card)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -842,7 +949,10 @@ export default function DashboardPage() {
                     checked={formData.borderBeam}
                     onChange={handleChange}
                   />
-                  <label htmlFor="borderBeam">🌟 Border Light Beam (Glowing accent beam orbits the edge)</label>
+                  <label htmlFor="borderBeam">
+                    <FiMaximize2 aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Border Light Beam (Glowing accent beam orbits the edge)</span>
+                  </label>
                 </div>
 
                 <div className="toggle-row">
@@ -853,7 +963,10 @@ export default function DashboardPage() {
                     checked={formData.starfield}
                     onChange={handleChange}
                   />
-                  <label htmlFor="starfield">⭐ Twinkling Starfield (Animated stars shimmer behind content)</label>
+                  <label htmlFor="starfield">
+                    <FiStar aria-hidden="true" className="toggle-icon" size={15} />
+                    <span>Twinkling Starfield (Animated stars shimmer behind content)</span>
+                  </label>
                 </div>
                 </CollapseBody>
               </div>
@@ -981,8 +1094,11 @@ export default function DashboardPage() {
             <div className="save-bar-info">
               {isSubmitting ? t("Saving changes...") : isEditing ? t("Editing existing profile") : t("Ready to launch")}
             </div>
-            <button type="submit" form="profile-form" className="submit-btn" disabled={isSubmitting}>
-              {isSubmitting ? t("Saving...") : (isEditing ? t("Save Changes") : t("Launch Profile 🚀"))}
+            <button type="submit" form="profile-form" className="submit-btn" data-cursor="launch" disabled={isSubmitting}>
+              <span>{isSubmitting ? t("Saving...") : (isEditing ? t("Save Changes") : t("Launch Profile"))}</span>
+              {!isSubmitting && !isEditing && (
+                <FiArrowUpRight aria-hidden="true" className="rtl:-scale-x-100" />
+              )}
             </button>
           </div>
         </motion.div>

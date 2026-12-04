@@ -285,7 +285,7 @@ export default function HistoryPage() {
             {t("Interested in building with us? We'd welcome the opportunity to discuss your project.")}
           </p>
           <div className="mt-8 flex items-center gap-4 lg:justify-center">
-            <KilnButton variant="primary" size="lg" href="/#contact">
+            <KilnButton variant="primary" size="lg" href="/#contact" cursor="build">
               <span>{t("Start a project")}</span>
               <FiArrowRight aria-hidden="true" className="rtl:rotate-180" />
             </KilnButton>

@@ -2,6 +2,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../../../lib/firebase";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { FiHome } from "react-icons/fi";
 import CanvasStage from "../../../components/CanvasStage";
 import { pagesFromDoc, type Page } from "../../../lib/builderTypes";
 import { googleFontsUrl } from "../../../lib/fonts";
@@ -111,7 +112,13 @@ export default async function SitePage({
                   backdropFilter: "blur(6px)",
                 }}
               >
-                {i === 0 ? "🏠 " : ""}
+                {i === 0 ? (
+                  <FiHome
+                    aria-hidden="true"
+                    size={14}
+                    style={{ display: "inline", verticalAlign: "-2px", marginInlineEnd: 6 }}
+                  />
+                ) : null}
                 {p.name}
               </a>
             );

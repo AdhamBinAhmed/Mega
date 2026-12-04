@@ -392,7 +392,8 @@ const AR: Record<string, string> = {
 
   // ── Dashboard ──
   "Loading Secure Dashboard...": "جارٍ تحميل لوحة التحكّم الآمنة...",
-  "↗ View Live Site": "↗ عرض الموقع المباشر",
+  "View Live Site": "عرض الموقع المباشر",
+  "↗ View Live Site": "عرض الموقع المباشر",
   "Sign Out": "تسجيل الخروج",
   "Editing Profile": "تعديل الملف",
   "New Profile": "ملف جديد",
@@ -444,7 +445,7 @@ const AR: Record<string, string> = {
   "Ready to launch": "جاهز للإطلاق",
   "Saving...": "جارٍ الحفظ...",
   "Save Changes": "حفظ التغييرات",
-  "Launch Profile 🚀": "إطلاق الملف 🚀",
+  "Launch Profile": "إطلاق الملف",
   "Pro Design": "التصميم الاحترافي",
   "· ON": "· مُفعّل",
   "Replace your whole page with the cinematic portfolio layout — aurora background, parallax hero & tilt link grid. Uses your name, role, photo & links.":

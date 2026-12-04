@@ -7,7 +7,7 @@ import { gsap, registerGsap } from "@/app/lib/gsap";
 import { useLang } from "@/app/lib/i18n";
 import { useReducedMotion } from "@/app/hooks/use-reduced-motion";
 
-type CursorState = "" | "inspect" | "launch" | "build" | "copy" | "drag" | "text";
+type CursorState = "" | "action" | "inspect" | "launch" | "build" | "copy" | "drag" | "text";
 
 const ELIGIBLE_ROUTES = new Set([
   "/",
@@ -16,10 +16,12 @@ const ELIGIBLE_ROUTES = new Set([
   "/palestine",
   "/login",
   "/new-era",
+  "/dashboard",
+  "/builder",
   "/dev/components",
 ]);
 
-type CursorLabelState = Exclude<CursorState, "" | "text">;
+type CursorLabelState = Exclude<CursorState, "" | "action" | "text">;
 
 const LABEL_STATES: readonly CursorLabelState[] = [
   "inspect",
@@ -38,8 +40,9 @@ const STATE_LABEL_KEY: Record<CursorLabelState, string> = {
 };
 
 const FINE_POINTER_QUERY = "(hover: hover) and (pointer: fine)";
-const CURSOR_HIT_SELECTOR =
-  'input, textarea, select, [contenteditable="true"], [contenteditable=""], [data-cursor]';
+const TEXT_CONTROL_SELECTOR =
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select, [contenteditable="true"], [contenteditable=""]';
+const CURSOR_HIT_SELECTOR = `${TEXT_CONTROL_SELECTOR}, [data-cursor], button, a[href], [role="button"], summary, label[for]`;
 
 function isEligibleRoute(pathname: string | null): boolean {
   if (!pathname) return false;
@@ -266,6 +269,18 @@ export function CaliperCursor() {
             overwrite: "auto",
           });
           break;
+        case "action":
+          frame.style.color = "var(--volt-ink)";
+          gsap.to(frame, {
+            scaleX: 1.5,
+            scaleY: 1.5,
+            rotation: 0,
+            opacity: 1,
+            duration: 0.2,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+          break;
         default:
           frame.style.color = "var(--seam-strong)";
           gsap.to(frame, {
@@ -280,7 +295,7 @@ export function CaliperCursor() {
           break;
       }
 
-      if (nextState !== "") {
+      if (nextState !== "" && nextState !== "action") {
         for (const key of LABEL_STATES) {
           const pill = pillRefs.current[key];
           if (!pill) continue;
@@ -352,11 +367,15 @@ export function CaliperCursor() {
         applyCursorState("");
         return;
       }
-      if (!match.dataset.cursor) {
+      if (match.dataset.cursor) {
+        applyCursorState(normalizeCursorState(match.dataset.cursor));
+        return;
+      }
+      if (match.matches(TEXT_CONTROL_SELECTOR)) {
         applyCursorState("text");
         return;
       }
-      applyCursorState(normalizeCursorState(match.dataset.cursor));
+      applyCursorState("action");
     };
 
     const onPointerDown = (e: PointerEvent) => {

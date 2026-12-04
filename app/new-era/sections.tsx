@@ -167,11 +167,11 @@ export function NeHero() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
-            <KilnButton variant="primary" size="lg" href="#chapters">
+            <KilnButton variant="primary" size="lg" href="#chapters" cursor="inspect">
               <span>{t("Explore the chapters")}</span>
               <FiArrowRight aria-hidden="true" className="rtl:rotate-180" />
             </KilnButton>
-            <KilnButton variant="outline" size="lg" href="/#contact">
+            <KilnButton variant="outline" size="lg" href="/#contact" cursor="build">
               <span>{t("Start a Project")}</span>
             </KilnButton>
           </div>
@@ -445,10 +445,10 @@ export function NeVision() {
           </ul>
 
           <div className="flex flex-wrap justify-center gap-3">
-            <KilnButton variant="primary" size="lg" href="/">
+            <KilnButton variant="primary" size="lg" href="/" cursor="launch">
               <span>{t("Back to MEGA Devs")}</span>
             </KilnButton>
-            <KilnButton variant="outline" size="lg" href="/#contact">
+            <KilnButton variant="outline" size="lg" href="/#contact" cursor="build">
               <span>{t("Start a Project")}</span>
             </KilnButton>
           </div>

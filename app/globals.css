@@ -329,7 +329,12 @@ html[lang="ar"] .text-kiln-m {
   html[data-kiln-cursor="active"] body,
   html[data-kiln-cursor="active"] a,
   html[data-kiln-cursor="active"] button,
-  html[data-kiln-cursor="active"] [role="button"] {
+  html[data-kiln-cursor="active"] [role="button"],
+  html[data-kiln-cursor="active"] label[for],
+  html[data-kiln-cursor="active"] summary,
+  html[data-kiln-cursor="active"] .dropzone,
+  html[data-kiln-cursor="active"] input[type="checkbox"],
+  html[data-kiln-cursor="active"] input[type="radio"] {
     cursor: none;
   }
 

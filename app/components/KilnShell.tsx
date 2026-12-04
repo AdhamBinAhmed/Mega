@@ -14,7 +14,17 @@ const MercuryCanvas = dynamic(() => import("./webgl/MercuryCanvas"), {
 
 const WEBGL_ROUTES = new Set(["/", "/login"]);
 const RAIL_ROUTES = new Set(["/"]);
-const CURSOR_ROUTES = new Set(["/", "/works", "/history", "/palestine", "/login", "/new-era", "/dev/components"]);
+const CURSOR_ROUTES = new Set([
+  "/",
+  "/works",
+  "/history",
+  "/palestine",
+  "/login",
+  "/new-era",
+  "/dashboard",
+  "/builder",
+  "/dev/components",
+]);
 const STUDIO_ROUTES = new Set([
   "/",
   "/works",

@@ -301,7 +301,7 @@ export default function WorksPage() {
               {t("We partner with teams to design and ship software that performs in production.")}
             </p>
             <div className="mt-8 sm:mt-10">
-              <KilnButton variant="primary" size="lg" href="/#contact">
+              <KilnButton variant="primary" size="lg" href="/#contact" cursor="build">
                 <span>{t("Start a project")}</span>
                 <FiArrowRight aria-hidden="true" className="rtl:rotate-180" />
               </KilnButton>

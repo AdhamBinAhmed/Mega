@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import Link from "next/link";
+import { FiBox, FiHome, FiImage, FiSquare, FiType } from "react-icons/fi";
 import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { db, auth } from "../../lib/firebase";
@@ -36,11 +37,11 @@ type DragState = {
   origH: number;
 } | null;
 
-const ADD_BUTTONS: { type: ElementType; label: string; ico: string }[] = [
-  { type: "text", label: "Text / Heading", ico: "🅣" },
-  { type: "button", label: "Button", ico: "⬛" },
-  { type: "image", label: "Image", ico: "🖼️" },
-  { type: "box", label: "Box / Shape", ico: "▢" },
+const ADD_BUTTONS: { type: ElementType; label: string; ico: ReactNode }[] = [
+  { type: "text", label: "Text / Heading", ico: <FiType aria-hidden="true" size={14} /> },
+  { type: "button", label: "Button", ico: <FiSquare aria-hidden="true" size={14} /> },
+  { type: "image", label: "Image", ico: <FiImage aria-hidden="true" size={14} /> },
+  { type: "box", label: "Box / Shape", ico: <FiBox aria-hidden="true" size={14} /> },
 ];
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -380,12 +381,12 @@ export default function BuilderPage() {
           <button type="button" className={preview === "mobile" ? "active" : ""} onClick={() => setPreview("mobile")} title="Phone preview">{t("Phone")}</button>
         </div>
         {isExisting && slug && (
-          <a className="bld-btn" href={`/site/${slug}`} target="_blank" rel="noopener noreferrer">
+          <a className="bld-btn" data-cursor="launch" href={`/site/${slug}`} target="_blank" rel="noopener noreferrer">
             {t("View Live")}
           </a>
         )}
         <button type="button" className="bld-btn" onClick={() => signOut(auth)}>{t("Sign Out")}</button>
-        <button type="button" className="bld-btn primary" onClick={save} disabled={saving}>
+        <button type="button" className="bld-btn primary" data-cursor="launch" onClick={save} disabled={saving}>
           {saving ? t("Saving...") : t("Save & Publish")}
         </button>
       </div>
@@ -402,7 +403,7 @@ export default function BuilderPage() {
                 onClick={() => switchPage(i)}
                 title={i === 0 ? "Home page" : `/${pg.path}`}
               >
-                {i === 0 ? "🏠 " : ""}{pg.name}
+                {i === 0 ? <FiHome aria-hidden="true" size={12} style={{ display: "inline", marginInlineEnd: 4, verticalAlign: "-1px" }} /> : null}{pg.name}
               </button>
             ))}
           </div>
@@ -533,6 +534,7 @@ export default function BuilderPage() {
                     <div
                       key={el.id}
                       className={`bld-el ${isSel ? "selected" : ""}`}
+                      data-cursor="drag"
                       onPointerDown={(e) => startInteraction(e, el.id, "move")}
                       style={{
                         left: el.x,
