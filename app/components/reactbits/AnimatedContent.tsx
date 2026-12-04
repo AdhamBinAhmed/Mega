@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, ScrollTrigger, registerGsap } from '@/app/lib/gsap';
 
-gsap.registerPlugin(ScrollTrigger);
+registerGsap();
 
 export type AnimatedContentWipe = 'none' | 'up' | 'down' | 'left' | 'right' | 'center';
 export type AnimatedContentStaggerFrom = 'start' | 'end' | 'center' | 'edges' | 'random';
@@ -86,7 +85,9 @@ const AnimatedContent = ({
 }: AnimatedContentProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const callbacksRef = useRef({ onStart, onComplete, onDisappearanceComplete });
-  callbacksRef.current = { onStart, onComplete, onDisappearanceComplete };
+  useIsomorphicLayoutEffect(() => {
+    callbacksRef.current = { onStart, onComplete, onDisappearanceComplete };
+  });
 
   useIsomorphicLayoutEffect(() => {
     const el = ref.current;
@@ -114,14 +115,17 @@ const AnimatedContent = ({
       const from: gsap.TweenVars = {
         [axis]: distance * sign,
         scale,
-        opacity: animateOpacity ? initialOpacity : 1
+        opacity: animateOpacity ? initialOpacity : 1,
+        force3D: true,
+        willChange: blur > 0 ? 'transform, opacity, filter' : 'transform, opacity'
       };
       const to: gsap.TweenVars = {
         [axis]: 0,
         scale: 1,
         opacity: 1,
         duration,
-        ease
+        ease,
+        force3D: true
       };
 
       if (blur > 0) {
@@ -148,7 +152,9 @@ const AnimatedContent = ({
 
       const settle = () => {
         if (scrub) return;
-        gsap.set(targets, { clearProps: mask ? 'filter,transform,maskImage,webkitMaskImage' : 'filter,transform' });
+        gsap.set(targets, {
+          clearProps: mask ? 'filter,transform,willChange,maskImage,webkitMaskImage' : 'filter,transform,willChange'
+        });
       };
 
       const disappear = () => {
@@ -201,6 +207,7 @@ const AnimatedContent = ({
         trigger: el,
         scroller,
         start,
+        end: once ? 'max' : undefined,
         once,
         onEnter: () => tl.play(),
         onLeaveBack: once

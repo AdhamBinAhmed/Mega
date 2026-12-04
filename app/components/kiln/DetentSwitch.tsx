@@ -2,7 +2,7 @@
 "use client";
 
 import { useId, useRef, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { useLang } from "@/app/lib/i18n";
 
 export interface DetentOption {
@@ -70,56 +70,59 @@ export function DetentSwitch({
   };
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className={[
-        "plate-recess chamfer-sm inline-flex min-h-[44px] items-center gap-1 p-1",
-        className,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {options.map((option, index) => {
-        const isActive = option.value === value;
-        const isTabTarget = index === activeIndex;
+    <LayoutGroup id={`detent-group-${indicatorId}`}>
+      <div
+        role="radiogroup"
+        aria-label={ariaLabel}
+        className={[
+          "plate-recess chamfer-sm inline-flex min-h-[44px] items-center gap-1 p-1",
+          className,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        {options.map((option, index) => {
+          const isActive = option.value === value;
+          const isTabTarget = index === activeIndex;
 
-        return (
-          <button
-            key={option.value}
-            ref={(el) => {
-              buttonRefs.current[index] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            tabIndex={isTabTarget ? 0 : -1}
-            onClick={() => onChange(option.value)}
-            onKeyDown={(e) => handleKeyDown(e, index)}
-            className={[
-              "relative z-10 inline-flex min-h-[44px] cursor-pointer items-center justify-center px-3.5 font-sans text-[13.5px] font-semibold leading-none whitespace-nowrap transition-colors duration-150 select-none motion-reduce:transition-none",
-              "focus-visible:outline-2 focus-visible:outline-volt-ink focus-visible:outline-offset-1",
-              isActive
-                ? "text-on-volt"
-                : "text-ink-dim [@media(hover:hover)]:hover:text-ink",
-            ].join(" ")}
-          >
-            {isActive && (
-              <motion.span
-                layoutId={`kiln-detent-${indicatorId}`}
-                aria-hidden="true"
-                transition={
-                  prefersReduced
-                    ? { duration: 0 }
-                    : { duration: 0.18, ease: [0.2, 0, 0, 1] }
-                }
-                className="surface-volt chamfer-sm absolute inset-0 -z-10"
-              />
-            )}
-            <span className="relative z-10">{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+          return (
+            <button
+              key={option.value}
+              ref={(el) => {
+                buttonRefs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              tabIndex={isTabTarget ? 0 : -1}
+              onClick={() => onChange(option.value)}
+              onKeyDown={(e) => handleKeyDown(e, index)}
+              className={[
+                "relative z-10 inline-flex min-h-[44px] cursor-pointer items-center justify-center px-3.5 font-sans text-[13.5px] font-semibold leading-none whitespace-nowrap transition-colors duration-150 select-none motion-reduce:transition-none",
+                "focus-visible:outline-2 focus-visible:outline-volt-ink focus-visible:outline-offset-1",
+                isActive
+                  ? "text-on-volt"
+                  : "text-ink-dim [@media(hover:hover)]:hover:text-ink",
+              ].join(" ")}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId={`kiln-detent-${indicatorId}`}
+                  aria-hidden="true"
+                  style={{ willChange: "transform" }}
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.18, ease: [0.2, 0, 0, 1] }
+                  }
+                  className="surface-volt chamfer-sm absolute inset-0 -z-10"
+                />
+              )}
+              <span className="relative z-10">{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </LayoutGroup>
   );
 }

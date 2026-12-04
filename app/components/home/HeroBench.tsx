@@ -67,7 +67,7 @@ export function HeroBench({ className }: HeroBenchProps = {}) {
               trigger: root,
               start: "top top",
               end: "bottom top",
-              scrub: 0.1,
+              scrub: 0.15,
               invalidateOnRefresh: true,
             },
           });
@@ -93,6 +93,7 @@ export function HeroBench({ className }: HeroBenchProps = {}) {
           }
 
           if (beam) {
+            gsap.set(beam, { willChange: "transform", force3D: true });
             tl.fromTo(
               beam,
               { scaleX: 0 },

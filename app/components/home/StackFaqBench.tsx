@@ -81,7 +81,8 @@ export function StackFaqBench() {
             duration: 0.42,
             ease: "power3.out",
             force3D: true,
-            clearProps: "transform",
+            willChange: "transform",
+            clearProps: "transform,willChange",
             scrollTrigger: {
               trigger: intro,
               start: "top 90%",

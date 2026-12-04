@@ -212,11 +212,13 @@ export default function Navbar() {
         localStorage.setItem("theme", next);
       } catch {}
     }, 95);
-    dissolve.onfinish = () => {
+    const cleanupThemeSwitch = () => {
       el.classList.remove("theming");
       switching.current = false;
       setTheme(next);
     };
+    dissolve.onfinish = cleanupThemeSwitch;
+    dissolve.oncancel = cleanupThemeSwitch;
   };
 
   const handleCopyEmail = () => {
@@ -474,6 +476,7 @@ export default function Navbar() {
               role="dialog"
               aria-modal="true"
               aria-label={t("Menu")}
+              style={{ willChange: "transform, opacity" }}
               className="fixed inset-y-0 end-0 z-50 surface-anode chamfer-sm flex h-full w-full max-w-[360px] flex-col"
               initial={
                 prefersReduced
@@ -609,6 +612,7 @@ export default function Navbar() {
                 role="dialog"
                 aria-modal="true"
                 aria-label={t("Command Index")}
+                style={{ willChange: "transform, opacity" }}
                 className="plate-raised chamfer-md flex max-h-[85vh] w-full max-w-[520px] flex-col"
                 initial={
                   prefersReduced

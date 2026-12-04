@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { scheduleScrollTriggerRefresh } from "@/app/lib/gsap";
 import AnimatedContent from "./reactbits/AnimatedContent";
 
 /**
@@ -18,18 +19,18 @@ export default function Reveal({
   children: ReactNode;
   /** Set for grids/lists so children cascade (0.08 house value). */
   stagger?: number;
-  /** /palestine: no blur, shorter travel, slower. */
+  /** /palestine: shorter travel, slower. */
   calm?: boolean;
   className?: string;
 }) {
   return (
     <AnimatedContent
-      distance={calm ? 24 : 40}
+      distance={calm ? 18 : 22}
       direction="vertical"
-      duration={calm ? 1 : 0.8}
+      duration={calm ? 0.65 : 0.48}
       ease="power3.out"
-      blur={calm ? 0 : 6}
-      threshold={0.15}
+      blur={0}
+      threshold={0.08}
       once
       stagger={stagger}
       className={className}
@@ -48,9 +49,8 @@ export function RevealRefresher() {
 
   useEffect(() => {
     let cancelled = false;
-    const refresh = async () => {
-      const { ScrollTrigger } = await import("gsap/ScrollTrigger");
-      if (!cancelled) ScrollTrigger.refresh();
+    const refresh = () => {
+      if (!cancelled) scheduleScrollTriggerRefresh();
     };
     // After route change (next paint) and after fonts settle.
     const id = window.setTimeout(refresh, 120);

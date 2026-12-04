@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { gsap, ScrollTrigger, registerGsap } from "@/app/lib/gsap";
+import { gsap, registerGsap, scheduleScrollTriggerRefresh } from "@/app/lib/gsap";
 import {
   getBench,
   getScrollProgress,
@@ -62,7 +62,7 @@ export function OscillographRail() {
     let cancelled = false;
     document.fonts?.ready.then(() => {
       if (!cancelled) {
-        ScrollTrigger.refresh();
+        scheduleScrollTriggerRefresh();
       }
     });
     return () => {
@@ -80,6 +80,16 @@ export function OscillographRail() {
 
     let trackTravel = 0;
     let isRailVisible = false;
+    let cachedMaxScroll = Math.max(
+      0,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    const measureScrollBounds = () => {
+      cachedMaxScroll = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      );
+    };
     const measureTrack = () => {
       if (!track) return;
       const trackHeight = track.clientHeight;
@@ -94,16 +104,23 @@ export function OscillographRail() {
     measureTrack();
 
     const trackObserver =
-      typeof ResizeObserver !== "undefined" && track
-        ? new ResizeObserver(() => {
-            measureTrack();
-            const progress = getScrollProgress();
-            if (needle && isRailVisible) {
-              gsap.set(needle, { y: progress * trackTravel });
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              if (entry.target === document.documentElement) {
+                measureScrollBounds();
+              } else if (entry.target === track) {
+                measureTrack();
+                const progress = getScrollProgress();
+                if (needle && isRailVisible) {
+                  gsap.set(needle, { y: progress * trackTravel, force3D: true });
+                }
+              }
             }
           })
         : null;
     if (track) trackObserver?.observe(track);
+    trackObserver?.observe(document.documentElement);
 
     const needleYTo =
       needle && !reducedMotion
@@ -119,7 +136,11 @@ export function OscillographRail() {
       gsap.set(waveWrap, {
         transformOrigin: "50% 50%",
         scaleX: reducedMotion ? 0.45 : 0.35,
+        force3D: true,
       });
+    }
+    if (needle) {
+      gsap.set(needle, { force3D: true });
     }
 
     let lastProgress = getScrollProgress();
@@ -149,16 +170,16 @@ export function OscillographRail() {
 
     const applyProgress = (progress: number) => {
       if (mobileBar && !isRailVisible) {
-        mobileBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+        mobileBar.style.transform = `scale3d(${progress.toFixed(4)}, 1, 1)`;
       }
-      if (!isRailVisible) return;
+      if (!isRailVisible || document.hidden) return;
 
       if (needle) {
         const y = progress * trackTravel;
         if (needleYTo) {
           needleYTo(y);
         } else {
-          gsap.set(needle, { y });
+          gsap.set(needle, { y, force3D: true });
         }
       }
 
@@ -209,9 +230,7 @@ export function OscillographRail() {
     });
 
     const syncWindowScroll = () => {
-      const docEl = document.documentElement;
-      const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
-      const ratio = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+      const ratio = cachedMaxScroll > 0 ? window.scrollY / cachedMaxScroll : 0;
       isSelfDispatch = true;
       setScrollProgress(ratio);
       isSelfDispatch = false;
@@ -234,15 +253,20 @@ export function OscillographRail() {
       });
     };
 
+    const onWindowResize = () => {
+      measureScrollBounds();
+      onWindowScroll();
+    };
+
     window.addEventListener("scroll", onWindowScroll, { passive: true });
-    window.addEventListener("resize", onWindowScroll, { passive: true });
+    window.addEventListener("resize", onWindowResize, { passive: true });
 
     return () => {
       unsubScroll();
       unsubBench();
       trackObserver?.disconnect();
       window.removeEventListener("scroll", onWindowScroll);
-      window.removeEventListener("resize", onWindowScroll);
+      window.removeEventListener("resize", onWindowResize);
       if (scrollRaf) window.cancelAnimationFrame(scrollRaf);
       if (decayTimer !== null) window.clearTimeout(decayTimer);
       if (needle) gsap.killTweensOf(needle);

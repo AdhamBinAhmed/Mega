@@ -33,7 +33,9 @@ export function FitText({
       if (availableWidth <= 0) return;
 
       // Keep letter-spacing untouched so Arabic cursive shaping remains intact.
-      text.style.whiteSpace = "nowrap";
+      if (text.style.whiteSpace !== "nowrap") {
+        text.style.whiteSpace = "nowrap";
+      }
 
       const computedSize = parseFloat(window.getComputedStyle(text).fontSize) || maxSize;
       const measured = text.getBoundingClientRect().width;
@@ -44,7 +46,9 @@ export function FitText({
       const ratioTarget = computedSize * (availableWidth / measured);
       let nextSize = Math.max(floor, Math.min(ceiling, ratioTarget));
 
-      text.style.fontSize = `${nextSize.toFixed(2)}px`;
+      if (Math.abs(nextSize - computedSize) >= 0.25) {
+        text.style.fontSize = `${nextSize.toFixed(2)}px`;
+      }
 
       let verifiedWidth = text.getBoundingClientRect().width;
       if (verifiedWidth > availableWidth && nextSize > floor) {
@@ -56,8 +60,10 @@ export function FitText({
         verifiedWidth = text.getBoundingClientRect().width;
       }
 
-      text.style.whiteSpace =
-        verifiedWidth > availableWidth + 1 ? "normal" : "nowrap";
+      const nextWrap = verifiedWidth > availableWidth + 1 ? "normal" : "nowrap";
+      if (text.style.whiteSpace !== nextWrap) {
+        text.style.whiteSpace = nextWrap;
+      }
     };
 
     const scheduleFit = () => {

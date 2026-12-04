@@ -210,7 +210,7 @@ const SLOT_STYLE: CSSProperties = {
   backfaceVisibility: 'hidden'
 };
 const SLOT_CLASS =
-  'pointer-events-auto absolute isolate touch-pan-y overflow-hidden select-none group-focus-visible/swap:data-front:outline-2 group-focus-visible/swap:data-front:outline-offset-[3px] group-focus-visible/swap:data-front:outline-solid group-focus-visible/swap:data-front:[outline-color:var(--swap-ink)]';
+  'pointer-events-auto absolute isolate touch-pan-y overflow-hidden select-none will-change-transform group-focus-visible/swap:data-front:outline-2 group-focus-visible/swap:data-front:outline-offset-[3px] group-focus-visible/swap:data-front:outline-solid group-focus-visible/swap:data-front:[outline-color:var(--swap-ink)]';
 const TILE_RIM = 'inset 0 0 0 1px var(--swap-tile-edge), inset 0 1px 0 var(--swap-tile-highlight)';
 const MEDIA_RIM = 'inset 0 0 0 1px var(--swap-media-edge)';
 
@@ -352,7 +352,6 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
     const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
     const shadeRefs = useRef<(HTMLSpanElement | null)[]>([]);
     const apiRef = useRef<SwapApi | null>(null);
-    const settingsRef = useRef<Settings>(null as unknown as Settings);
 
     const cards = useMemo<ReactElement[]>(() => {
       const custom = Children.toArray(children).filter(isValidElement);
@@ -381,7 +380,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       [cardWidth, cardHeight, cardDistance, verticalDistance, depth, skewAmount, visible, hoverSpread]
     );
 
-    settingsRef.current = {
+    const nextSettings: Settings = {
       width: cardWidth,
       height: cardHeight,
       dx: cardDistance,
@@ -402,6 +401,10 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       onCardClick,
       onChange
     };
+    const settingsRef = useRef<Settings>(nextSettings);
+    useIsomorphicLayoutEffect(() => {
+      settingsRef.current = nextSettings;
+    });
 
     useImperativeHandle(
       ref,
@@ -556,6 +559,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
 
       const frame = (time: number) => {
         state.raf = 0;
+        if (!state.inView || document.hidden) return;
         const s = settingsRef.current;
         const dt = state.last ? Math.min(0.05, (time - state.last) / 1000) : 1 / 60;
         state.last = time;
@@ -613,7 +617,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
           write(card, s);
         }
 
-        if (busy) {
+        if (busy && state.inView && !document.hidden) {
           state.raf = requestAnimationFrame(frame);
         } else {
           state.last = 0;
@@ -624,7 +628,7 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       };
 
       const wake = () => {
-        if (!state.raf) state.raf = requestAnimationFrame(frame);
+        if (!state.raf && state.inView && !document.hidden) state.raf = requestAnimationFrame(frame);
       };
 
       const paused = () => {
@@ -709,7 +713,13 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         }
       };
 
+      let cachedBox: DOMRect | null = null;
+      const invalidateBox = () => {
+        cachedBox = null;
+      };
+
       const fit = () => {
+        invalidateBox();
         const s = settingsRef.current;
         const w = root.clientWidth;
         const h = root.clientHeight;
@@ -719,7 +729,8 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       };
 
       const local = (event: PointerEvent) => {
-        const box = root.getBoundingClientRect();
+        const box = cachedBox ?? root.getBoundingClientRect();
+        cachedBox = box;
         return { x: event.clientX - box.left, y: event.clientY - box.top, w: box.width, h: box.height };
       };
 
@@ -855,7 +866,17 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         if (position > 0) goTo(position);
       };
 
-      const onVisibility = () => schedule();
+      const onVisibility = () => {
+        if (document.hidden) {
+          if (state.raf) {
+            cancelAnimationFrame(state.raf);
+            state.raf = 0;
+          }
+        } else {
+          wake();
+        }
+        schedule();
+      };
 
       apiRef.current = {
         next: () => shift(1),
@@ -900,6 +921,12 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       resizeObserver.observe(root);
       const intersectionObserver = new IntersectionObserver(entries => {
         state.inView = entries[entries.length - 1]?.isIntersecting ?? true;
+        if (!state.inView && state.raf) {
+          cancelAnimationFrame(state.raf);
+          state.raf = 0;
+        } else if (state.inView) {
+          wake();
+        }
         schedule();
       });
       intersectionObserver.observe(root);
@@ -909,6 +936,8 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
       root.addEventListener('pointerup', onUp);
       root.addEventListener('pointercancel', onUp);
       root.addEventListener('click', onClick);
+      window.addEventListener('scroll', invalidateBox, { passive: true });
+      window.addEventListener('resize', invalidateBox, { passive: true });
       document.addEventListener('visibilitychange', onVisibility);
       schedule();
 
@@ -924,6 +953,8 @@ const CardSwap = forwardRef<CardSwapHandle, CardSwapProps>(
         root.removeEventListener('pointerup', onUp);
         root.removeEventListener('pointercancel', onUp);
         root.removeEventListener('click', onClick);
+        window.removeEventListener('scroll', invalidateBox);
+        window.removeEventListener('resize', invalidateBox);
         document.removeEventListener('visibilitychange', onVisibility);
         apiRef.current = null;
       };

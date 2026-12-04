@@ -79,7 +79,8 @@ export function CapabilitiesBench({ className }: CapabilitiesBenchProps = {}) {
             duration: 0.45,
             ease: "power3.out",
             force3D: true,
-            clearProps: "transform",
+            willChange: "transform",
+            clearProps: "transform,willChange",
             scrollTrigger: {
               trigger: foundry,
               start: "top 90%",
@@ -92,6 +93,7 @@ export function CapabilitiesBench({ className }: CapabilitiesBenchProps = {}) {
         const spineWrap = root.querySelector<HTMLElement>("[data-spine-wrap]");
         const spineBeam = root.querySelector<HTMLElement>("[data-spine-beam]");
         if (spineWrap && spineBeam) {
+          gsap.set(spineBeam, { willChange: "transform", force3D: true });
           gsap.fromTo(
             spineBeam,
             { scaleY: 0 },
@@ -103,7 +105,7 @@ export function CapabilitiesBench({ className }: CapabilitiesBenchProps = {}) {
                 trigger: spineWrap,
                 start: "top 76%",
                 end: "bottom 72%",
-                scrub: 0.1,
+                scrub: 0.15,
                 invalidateOnRefresh: true,
               },
             }
@@ -115,23 +117,23 @@ export function CapabilitiesBench({ className }: CapabilitiesBenchProps = {}) {
           root
         );
         if (plates.length > 0) {
-          gsap.set(plates, { y: 16, scale: 0.99, force3D: true });
+          gsap.set(plates, { y: 16, scale: 0.99, willChange: "transform", force3D: true });
           ScrollTrigger.batch(plates, {
             start: "top 92%",
             end: "max",
             once: true,
-            interval: 0.06,
-            batchMax: 2,
+            interval: 0.04,
+            batchMax: 4,
             onEnter: (batch) => {
               gsap.to(batch, {
                 y: 0,
                 scale: 1,
                 duration: 0.42,
-                stagger: 0.05,
+                stagger: 0.045,
                 ease: "power3.out",
                 force3D: true,
                 overwrite: true,
-                clearProps: "transform",
+                clearProps: "transform,willChange",
               });
             },
           });

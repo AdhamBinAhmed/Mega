@@ -65,6 +65,7 @@ export default function MercuryCanvas() {
 
     const isTierOne = tier === 1;
     const renderScale = isTierOne ? 0.36 : 0.42;
+    const minFrameMs = isTierOne ? TIER_1_MIN_FRAME_MS : 0;
     const dprCap = 1.0;
     const quality = isTierOne ? 1.0 : 2.0;
 
@@ -117,6 +118,8 @@ export default function MercuryCanvas() {
 
     let isFinePointer = window.matchMedia?.("(pointer: fine)").matches ?? false;
     let hasPointerInput = false;
+    let viewportWidth = Math.max(window.innerWidth, 1);
+    let viewportHeight = Math.max(window.innerHeight, 1);
 
     const applyThemeColors = () => {
       const colors = readThemeColorsFromDom();
@@ -143,11 +146,13 @@ export default function MercuryCanvas() {
       }
     };
 
-    const applySize = () => {
+    const applySize = (entry?: ResizeObserverEntry) => {
       if (!renderer) return;
-      const rect = container.getBoundingClientRect();
-      const width = Math.max(1, Math.round(rect.width || window.innerWidth));
-      const height = Math.max(1, Math.round(rect.height || window.innerHeight));
+      const box = entry?.contentRect;
+      const width = Math.max(1, Math.round((box ? box.width : container.clientWidth) || window.innerWidth));
+      const height = Math.max(1, Math.round((box ? box.height : container.clientHeight) || window.innerHeight));
+      viewportWidth = width;
+      viewportHeight = height;
       const dpr = Math.min(window.devicePixelRatio || 1, dprCap) * renderScale;
       renderer.dpr = dpr;
       renderer.setSize(width, height);
@@ -242,7 +247,7 @@ export default function MercuryCanvas() {
       }
 
       const now = performance.now();
-      if (lastRenderMs > 0 && now - lastRenderMs < TIER_1_MIN_FRAME_MS) {
+      if (minFrameMs > 0 && lastRenderMs > 0 && now - lastRenderMs < minFrameMs) {
         lastTickMs = now;
         return;
       }
@@ -304,6 +309,7 @@ export default function MercuryCanvas() {
       container.style.visibility = isOccluded ? "hidden" : "visible";
       if (shouldRun && !tickerAttached) {
         lastAnimMs = performance.now();
+        lastRenderMs = 0;
         lastTickMs = 0;
         hasValidPrevTick = false;
         gsap.ticker.add(tick);
@@ -353,8 +359,8 @@ export default function MercuryCanvas() {
     const onPointerMove = (event: PointerEvent) => {
       if (!isFinePointer || event.pointerType === "touch") return;
       hasPointerInput = true;
-      targetPointerX = event.clientX / Math.max(window.innerWidth, 1);
-      targetPointerY = 1.0 - event.clientY / Math.max(window.innerHeight, 1);
+      targetPointerX = event.clientX / viewportWidth;
+      targetPointerY = 1.0 - event.clientY / viewportHeight;
     };
 
     const mqPointer = window.matchMedia?.("(pointer: fine)");
@@ -396,8 +402,8 @@ export default function MercuryCanvas() {
       attributeFilter: ["data-theme", "dir", "lang"],
     });
 
-    const resizeObserver = new ResizeObserver(() => {
-      applySize();
+    const resizeObserver = new ResizeObserver((entries) => {
+      applySize(entries[entries.length - 1]);
     });
     resizeObserver.observe(container);
 

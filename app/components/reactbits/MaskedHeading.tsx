@@ -133,17 +133,6 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
   const glyphs = useMemo(() => words.flatMap((word, w) => Array.from(word).map(char => ({ char, w }))), [words]);
 
   const settingsRef = useRef<Settings>({
-    fillScale: 1,
-    parallax: 0,
-    drift: 0,
-    hoverZoom: 0,
-    brightness: 1,
-    saturation: 1,
-    grayscale: false,
-    textScale: 0.115,
-    spotlight: false
-  });
-  settingsRef.current = {
     fillScale,
     parallax,
     drift,
@@ -153,7 +142,20 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
     grayscale,
     textScale,
     spotlight
-  };
+  });
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = {
+      fillScale,
+      parallax,
+      drift,
+      hoverZoom,
+      brightness,
+      saturation,
+      grayscale,
+      textScale,
+      spotlight
+    };
+  });
 
   const place = useCallback(() => {
     const root = rootRef.current;
@@ -301,9 +303,15 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
     let clock = 0;
     let visible = true;
     let hovering = false;
+    let cachedRect: DOMRect | null = null;
+
+    const invalidateRect = () => {
+      cachedRect = null;
+    };
 
     const frame = (now: number) => {
       raf = 0;
+      if (document.hidden || !visible) return;
       if (needsSync) {
         needsSync = false;
         sync();
@@ -353,11 +361,11 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
       }
 
       place();
-      if (visible && !still && alive) raf = requestAnimationFrame(frame);
+      if (visible && !still && alive && !document.hidden) raf = requestAnimationFrame(frame);
     };
 
     const wake = () => {
-      if (raf || !alive) return;
+      if (raf || !alive || !visible || document.hidden) return;
       last = 0;
       raf = requestAnimationFrame(frame);
     };
@@ -365,7 +373,8 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
 
     const onMove = (e: PointerEvent) => {
       const s = settingsRef.current;
-      const r = root.getBoundingClientRect();
+      const r = cachedRect ?? root.getBoundingClientRect();
+      cachedRect = r;
       const nx = ((e.clientX - r.left) / (r.width || 1)) * 2 - 1;
       const ny = ((e.clientY - r.top) / (r.height || 1)) * 2 - 1;
       off.tx = clamp(nx, -1, 1) * -Math.max(0, s.parallax);
@@ -377,15 +386,28 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
 
     const onEnter = (e: PointerEvent) => {
       hovering = e.pointerType !== 'touch';
+      cachedRect = root.getBoundingClientRect();
       onMove(e);
       wake();
     };
 
     const onLeave = () => {
       hovering = false;
+      cachedRect = null;
       off.tx = 0;
       off.ty = 0;
       wake();
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (visible) {
+        wake();
+      }
     };
 
     const io = new IntersectionObserver(([entry]) => {
@@ -394,9 +416,12 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
     });
     io.observe(root);
 
-    root.addEventListener('pointermove', onMove);
-    root.addEventListener('pointerenter', onEnter);
-    root.addEventListener('pointerleave', onLeave);
+    root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerenter', onEnter, { passive: true });
+    root.addEventListener('pointerleave', onLeave, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     wake();
 
     return () => {
@@ -409,6 +434,9 @@ const MaskedHeading: React.FC<MaskedHeadingProps> = ({
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('scroll', invalidateRect);
+      window.removeEventListener('resize', invalidateRect);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [place, sync]);
 

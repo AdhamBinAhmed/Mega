@@ -92,13 +92,13 @@ export function WorksBench() {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const reveals = gsap.utils.toArray<HTMLElement>("[data-reveal]", root);
         if (reveals.length === 0) return;
-        gsap.set(reveals, { y: 16, scale: 0.99, force3D: true });
+        gsap.set(reveals, { y: 16, scale: 0.99, willChange: "transform", force3D: true });
         ScrollTrigger.batch(reveals, {
           start: "top 92%",
           end: "max",
           once: true,
-          interval: 0.06,
-          batchMax: 2,
+          interval: 0.04,
+          batchMax: 4,
           onEnter: (batch) => {
             gsap.to(batch, {
               y: 0,
@@ -108,7 +108,7 @@ export function WorksBench() {
               ease: "power3.out",
               force3D: true,
               overwrite: true,
-              clearProps: "transform",
+              clearProps: "transform,willChange",
             });
           },
         });

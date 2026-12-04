@@ -67,6 +67,7 @@ const CircularText: React.FC<CircularTextProps> = ({
   className = ''
 }: CircularTextProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const glyphRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const stateRef = useRef<SpinState>({
     dragging: false,
@@ -154,16 +155,24 @@ const CircularText: React.FC<CircularTextProps> = ({
     };
 
     let running = false;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting === running) return;
-      running = entry.isIntersecting;
+    let inView = false;
+    const syncSpin = () => {
+      const shouldRun = inView && !document.hidden;
+      if (shouldRun === running) return;
+      running = shouldRun;
       if (running) frame.update(spin, true);
       else cancelFrame(spin);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncSpin();
     });
     observer.observe(root);
+    document.addEventListener('visibilitychange', syncSpin);
 
     return () => {
       observer.disconnect();
+      document.removeEventListener('visibilitychange', syncSpin);
       cancelFrame(spin);
     };
   }, [spinDuration, direction, reduceMotion, rotation, speed]);
@@ -180,10 +189,28 @@ const CircularText: React.FC<CircularTextProps> = ({
     scale.set((bonkers ? 0.8 : 1) * (state.dragging ? 0.96 : 1));
   };
 
-  const pointerAngle = (e: React.PointerEvent<HTMLDivElement>): number | null => {
+  useEffect(() => {
+    const invalidate = () => {
+      rectRef.current = null;
+    };
+    window.addEventListener('scroll', invalidate, { passive: true });
+    window.addEventListener('resize', invalidate, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', invalidate);
+      window.removeEventListener('resize', invalidate);
+    };
+  }, []);
+
+  const readRect = (): DOMRect | null => {
     const root = rootRef.current;
     if (!root) return null;
-    const rect = root.getBoundingClientRect();
+    if (!rectRef.current) {
+      rectRef.current = root.getBoundingClientRect();
+    }
+    return rectRef.current;
+  };
+
+  const pointerAngleFromRect = (e: React.PointerEvent<HTMLDivElement>, rect: DOMRect): number | null => {
     const dx = e.clientX - (rect.left + rect.width / 2);
     const dy = e.clientY - (rect.top + rect.height / 2);
     if (Math.hypot(dx, dy) < rect.width * 0.06) return null;
@@ -192,12 +219,14 @@ const CircularText: React.FC<CircularTextProps> = ({
 
   const handleEnter = () => {
     stateRef.current.hovering = true;
+    rectRef.current = rootRef.current?.getBoundingClientRect() ?? null;
     if (onHover && !reduceMotion) speed.set(HOVER_SPEED[onHover] ?? 1);
     applyScale();
   };
 
   const handleLeave = () => {
     stateRef.current.hovering = false;
+    rectRef.current = null;
     speed.set(1);
     tiltX.set(0);
     tiltY.set(0);
@@ -206,11 +235,11 @@ const CircularText: React.FC<CircularTextProps> = ({
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const state = stateRef.current;
-    const root = rootRef.current;
-    if (!root) return;
+    const rect = readRect();
+    if (!rect) return;
 
     if (state.dragging) {
-      const angle = pointerAngle(e);
+      const angle = pointerAngleFromRect(e, rect);
       if (angle !== null) {
         if (state.angle !== null) {
           let delta = angle - state.angle;
@@ -226,19 +255,19 @@ const CircularText: React.FC<CircularTextProps> = ({
     }
 
     if (!hoverTilt || reduceMotion || e.pointerType === 'touch') return;
-    const rect = root.getBoundingClientRect();
-    const nx = clamp(((e.clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
-    const ny = clamp(((e.clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+    const nx = clamp(((e.clientX - rect.left) / (rect.width || 1)) * 2 - 1, -1, 1);
+    const ny = clamp(((e.clientY - rect.top) / (rect.height || 1)) * 2 - 1, -1, 1);
     tiltX.set(-ny * hoverTilt);
     tiltY.set(nx * hoverTilt);
   };
 
   const handleDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!draggable || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const rect = readRect();
     const state = stateRef.current;
     state.dragging = true;
     state.fling = 0;
-    state.angle = pointerAngle(e);
+    state.angle = rect ? pointerAngleFromRect(e, rect) : null;
     state.travel = 0;
     state.samples = [[e.timeStamp, 0]];
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -298,7 +327,12 @@ const CircularText: React.FC<CircularTextProps> = ({
               opacity: ring ? 1 : 0
             }}
           />
-          <motion.div className="absolute inset-0" role="img" aria-label={text} style={{ rotate: rotation }}>
+          <motion.div
+            className={`absolute inset-0${reduceMotion ? '' : ' will-change-transform'}`}
+            role="img"
+            aria-label={text}
+            style={{ rotate: rotation }}
+          >
             {letters.map((letter, i) => (
               <span
                 key={i}

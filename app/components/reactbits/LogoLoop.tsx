@@ -708,9 +708,9 @@ const createEngine = (
     }
   };
 
-  const frame = (now: number) => {
+    const frame = (now: number) => {
     st.raf = 0;
-    if (st.destroyed || !st.geo || st.period <= 0) return;
+    if (st.destroyed || !st.geo || st.period <= 0 || !st.visible || document.hidden) return;
     const cfg = config.current;
     const dt = st.last ? clamp((now - st.last) / 1000, 0, 0.1) : 0;
     st.last = now;
@@ -801,19 +801,31 @@ const createEngine = (
       st.magReady = false;
     }
     render(now);
-    if (busy && st.visible && !st.destroyed) st.raf = requestAnimationFrame(frame);
+    if (busy && st.visible && !st.destroyed && !document.hidden) st.raf = requestAnimationFrame(frame);
   };
 
   const wake = () => {
-    if (st.raf || st.destroyed || !st.visible) return;
+    if (st.raf || st.destroyed || !st.visible || document.hidden) return;
     st.last = 0;
     st.raf = requestAnimationFrame(frame);
   };
 
+  let cachedRect: DOMRect | null = null;
+  let cachedScale = 1;
+  const invalidateRect = () => {
+    cachedRect = null;
+  };
+  const readRect = () => {
+    if (!cachedRect) {
+      cachedRect = root.getBoundingClientRect();
+      cachedScale = root.offsetWidth ? cachedRect.width / root.offsetWidth || 1 : 1;
+    }
+    return cachedRect;
+  };
+
   const local = (e: PointerEvent): [number, number] => {
-    const r = root.getBoundingClientRect();
-    const k = root.offsetWidth ? r.width / root.offsetWidth || 1 : 1;
-    return [(e.clientX - r.left) / k, (e.clientY - r.top) / k];
+    const r = readRect();
+    return [(e.clientX - r.left) / cachedScale, (e.clientY - r.top) / cachedScale];
   };
 
   const dragScale = () => {
@@ -828,6 +840,7 @@ const createEngine = (
 
   const onEnter = (e: PointerEvent) => {
     st.hovered = true;
+    invalidateRect();
     if (e.pointerType !== 'touch') {
       st.pointerInside = true;
       st.pointer = local(e);
@@ -838,12 +851,14 @@ const createEngine = (
   const onLeave = () => {
     st.hovered = false;
     st.pointerInside = false;
+    invalidateRect();
     wake();
   };
 
   const onDown = (e: PointerEvent) => {
     st.pressedAt = performance.now();
     if (!config.current.draggable || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    invalidateRect();
     const [x, y] = local(e);
     if (e.pointerType !== 'touch') st.pointer = [x, y];
     st.drag = { id: e.pointerId, x, y, active: false, samples: [], scale: dragScale(), anchor: 0, offset: 0 };
@@ -964,6 +979,8 @@ const createEngine = (
   };
 
   const onScroll = () => {
+    invalidateRect();
+    if (config.current.scrollBoost <= 0) return;
     const now = performance.now();
     const y = window.scrollY;
     if (st.scrollT && now > st.scrollT) {
@@ -972,7 +989,7 @@ const createEngine = (
     }
     st.scrollY = y;
     st.scrollT = now;
-    if (config.current.scrollBoost > 0) wake();
+    wake();
   };
 
   const onMotion = () => {
@@ -1017,6 +1034,7 @@ const createEngine = (
 
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => {
+      invalidateRect();
       measure();
       if (st.geo && st.period > 0) render(performance.now());
       wake();
@@ -1032,6 +1050,10 @@ const createEngine = (
         const entry = entries[entries.length - 1];
         st.visible = entry.isIntersecting;
         if (st.visible) wake();
+        else if (st.raf) {
+          cancelAnimationFrame(st.raf);
+          st.raf = 0;
+        }
       },
       { threshold: 0.1 }
     );
@@ -1039,7 +1061,14 @@ const createEngine = (
   }
 
   const onVisibility = () => {
-    if (!document.hidden) wake();
+    if (document.hidden) {
+      if (st.raf) {
+        cancelAnimationFrame(st.raf);
+        st.raf = 0;
+      }
+    } else {
+      wake();
+    }
   };
   document.addEventListener('visibilitychange', onVisibility);
 

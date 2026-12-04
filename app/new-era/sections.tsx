@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { FiArrowRight, FiArrowUpRight } from "react-icons/fi";
 import {
   ShieldCheckIcon,
@@ -218,6 +218,66 @@ export function NeChapters() {
 }
 
 /* ── 3. MEGA Cyber ───────────────────────────────────────────────────────── */
+function CyberScanPreview() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let inView = true;
+
+    const sync = () => {
+      setPaused(!inView || document.hidden);
+    };
+
+    const observer =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = entries[entries.length - 1]?.isIntersecting ?? true;
+              sync();
+            },
+            { threshold: 0 }
+          )
+        : null;
+    observer?.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-scan-paused={paused ? "true" : undefined}
+      className="plate-recess chamfer-md overflow-hidden"
+    >
+      <div className="flex items-center gap-1.5 border-b border-seam/60 px-4 py-3">
+        <span className="h-2 w-2 bg-seam-strong" />
+        <span className="h-2 w-2 bg-seam-strong" />
+        <span className="h-2 w-2 bg-seam-strong" />
+        <span className="ms-auto">
+          <DataToken>cyber.megadevs.site</DataToken>
+        </span>
+      </div>
+      <div className="relative flex min-h-[220px] flex-col gap-3 overflow-hidden p-6">
+        <span className="h-2.5 w-full bg-seam/70" />
+        <span className="h-2.5 w-3/5 bg-seam/70" />
+        <span className="h-2.5 w-full bg-seam/70" />
+        <span className="h-2.5 w-3/5 bg-seam/70" />
+        <span className="h-2.5 w-4/5 bg-seam/70" />
+        <span className="ne-scan-line" />
+      </div>
+    </div>
+  );
+}
+
 export function NeCyber() {
   const { t } = useLang();
   const c = NEW_ERA.chapters[0];
@@ -233,24 +293,7 @@ export function NeCyber() {
 
         {/* Abstract scan over a wireframe browser — CSS only, no imagery. */}
         <Reveal className="lg:col-span-6">
-          <div aria-hidden="true" className="plate-recess chamfer-md overflow-hidden">
-            <div className="flex items-center gap-1.5 border-b border-seam/60 px-4 py-3">
-              <span className="h-2 w-2 bg-seam-strong" />
-              <span className="h-2 w-2 bg-seam-strong" />
-              <span className="h-2 w-2 bg-seam-strong" />
-              <span className="ms-auto">
-                <DataToken>cyber.megadevs.site</DataToken>
-              </span>
-            </div>
-            <div className="relative flex min-h-[220px] flex-col gap-3 p-6">
-              <span className="h-2.5 w-full bg-seam/70" />
-              <span className="h-2.5 w-3/5 bg-seam/70" />
-              <span className="h-2.5 w-full bg-seam/70" />
-              <span className="h-2.5 w-3/5 bg-seam/70" />
-              <span className="h-2.5 w-4/5 bg-seam/70" />
-              <span className="ne-scan-line absolute inset-x-0 top-0 h-0.5 bg-volt" />
-            </div>
-          </div>
+          <CyberScanPreview />
         </Reveal>
       </div>
     </Bench>

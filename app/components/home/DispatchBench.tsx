@@ -194,7 +194,8 @@ export function DispatchBench() {
               stagger: 0.06,
               ease: "power3.out",
               force3D: true,
-              clearProps: "transform",
+              willChange: "transform",
+              clearProps: "transform,willChange",
               scrollTrigger: {
                 trigger: devsSection,
                 start: "top 88%",
@@ -215,7 +216,8 @@ export function DispatchBench() {
               stagger: 0.05,
               ease: "power3.out",
               force3D: true,
-              clearProps: "transform",
+              willChange: "transform",
+              clearProps: "transform,willChange",
               scrollTrigger: {
                 trigger: contactSection,
                 start: "top 88%",
@@ -231,7 +233,8 @@ export function DispatchBench() {
               duration: 0.45,
               ease: "power3.out",
               force3D: true,
-              clearProps: "transform",
+              willChange: "transform",
+              clearProps: "transform,willChange",
               scrollTrigger: {
                 trigger: voltBandRef.current,
                 start: "top 90%",

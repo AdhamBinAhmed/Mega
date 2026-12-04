@@ -151,10 +151,10 @@ export function CaliperCursor() {
     };
 
     // Never touch pip's transform with GSAP x/y/scale — pip has static -3px offset, pipMark handles rotation/click scale.
-    gsap.set(reticle, { xPercent: -50, yPercent: -50 });
-    gsap.set(pipMark, { rotation: 45, scale: 1 });
-    gsap.set(frame, { scaleX: 1, scaleY: 1, rotation: 0, opacity: 0.78 });
-    gsap.set(label, { opacity: 0, scale: 0.92 });
+    gsap.set(reticle, { xPercent: -50, yPercent: -50, force3D: true });
+    gsap.set(pipMark, { rotation: 45, scale: 1, force3D: true });
+    gsap.set(frame, { scaleX: 1, scaleY: 1, rotation: 0, opacity: 0.78, force3D: true });
+    gsap.set(label, { opacity: 0, scale: 0.92, force3D: true });
 
     if (lastPointerRef.current.visible) {
       setPipPosition(lastPointerRef.current.x, lastPointerRef.current.y);
@@ -218,6 +218,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.22,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -230,6 +231,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.22,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -242,6 +244,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.22,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -254,6 +257,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.2,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -266,6 +270,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.22,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -278,6 +283,7 @@ export function CaliperCursor() {
             opacity: 1,
             duration: 0.2,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -290,6 +296,7 @@ export function CaliperCursor() {
             opacity: 0.78,
             duration: 0.22,
             ease: "power3.out",
+            force3D: true,
             overwrite: "auto",
           });
           break;
@@ -308,6 +315,7 @@ export function CaliperCursor() {
           scale: 1,
           duration: 0.14,
           ease: "power3.out",
+          force3D: true,
           overwrite: "auto",
         });
       } else {
@@ -316,6 +324,7 @@ export function CaliperCursor() {
           scale: 0.92,
           duration: 0.1,
           ease: "power2.out",
+          force3D: true,
           overwrite: "auto",
         });
       }
@@ -323,6 +332,7 @@ export function CaliperCursor() {
 
     const flushReticle = () => {
       reticleRafId = 0;
+      setPipPosition(pendingReticleX, pendingReticleY);
       reticleXTo(pendingReticleX);
       reticleYTo(pendingReticleY);
     };
@@ -330,11 +340,13 @@ export function CaliperCursor() {
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const firstShow = !lastPointerRef.current.visible;
-      lastPointerRef.current = { x: e.clientX, y: e.clientY, visible: true };
+      lastPointerRef.current.x = e.clientX;
+      lastPointerRef.current.y = e.clientY;
+      lastPointerRef.current.visible = true;
 
       if (firstShow) {
         setPipPosition(e.clientX, e.clientY);
-        gsap.set(reticle, { x: e.clientX, y: e.clientY });
+        gsap.set(reticle, { x: e.clientX, y: e.clientY, force3D: true });
         if (currentState !== "text") {
           gsap.to([pip, reticle], {
             opacity: 1,
@@ -344,7 +356,6 @@ export function CaliperCursor() {
           });
         }
       } else {
-        setPipPosition(e.clientX, e.clientY);
         pendingReticleX = e.clientX;
         pendingReticleY = e.clientY;
         if (!reticleRafId) {

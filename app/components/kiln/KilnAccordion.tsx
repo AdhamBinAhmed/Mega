@@ -2,7 +2,6 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 export interface KilnAccordionItem {
   id: string;
@@ -24,7 +23,6 @@ export function KilnAccordion({
   className,
 }: KilnAccordionProps) {
   const baseId = useId();
-  const prefersReduced = useReducedMotion();
   const [openIds, setOpenIds] = useState<string[]>(() =>
     defaultOpenId ? [defaultOpenId] : []
   );
@@ -79,37 +77,23 @@ export function KilnAccordion({
               </span>
             </button>
 
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  key="content"
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={triggerId}
-                  initial={
-                    prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
-                  }
-                  animate={
-                    prefersReduced
-                      ? { opacity: 1 }
-                      : { height: "auto", opacity: 1 }
-                  }
-                  exit={
-                    prefersReduced ? { opacity: 0 } : { height: 0, opacity: 0 }
-                  }
-                  transition={
-                    prefersReduced
-                      ? { duration: 0.08 }
-                      : { duration: 0.26, ease: [0.16, 1, 0.3, 1] }
-                  }
-                  className="overflow-hidden"
-                >
-                  <div className="pb-5 pe-8 font-sans text-[15px] leading-relaxed text-ink-dim text-start">
-                    {item.content}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={triggerId}
+              aria-hidden={!isOpen}
+              inert={!isOpen || undefined}
+              className={[
+                "grid transition-[grid-template-rows,opacity] duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+              ].join(" ")}
+            >
+              <div className="min-h-0 overflow-hidden">
+                <div className="pb-5 pe-8 font-sans text-[15px] leading-relaxed text-ink-dim text-start">
+                  {item.content}
+                </div>
+              </div>
+            </div>
           </div>
         );
       })}

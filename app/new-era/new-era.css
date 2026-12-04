@@ -3,15 +3,35 @@
    type all come from the Kiln tokens/utilities in sections.tsx.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-/* Cyber: Volt scan line sweeping the wireframe browser. */
-.ne-scan-line { animation: ne-scan 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+/* Cyber: GPU-composited Volt scan line sweeping the wireframe browser. */
+.ne-scan-line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: ne-scan 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.ne-scan-line::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: var(--volt);
+}
+[data-scan-paused="true"] .ne-scan-line {
+  animation-play-state: paused;
+}
 @keyframes ne-scan {
-  0% { top: 0; opacity: 0; }
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
   10%, 90% { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
+  100% { transform: translate3d(0, calc(100% - 2px), 0); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ne-scan-line { animation: none; top: 50%; }
+  .ne-scan-line {
+    animation: none;
+    transform: translate3d(0, 50%, 0);
+    will-change: auto;
+  }
 }
 
 /* Print: drop decoration, surface the URLs. */

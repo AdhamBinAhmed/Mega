@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useDeferredValue } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   FiArrowUpRight,
   FiBox,
@@ -60,19 +60,21 @@ function normalizeExternalUrl(raw: string): string {
 
 function CollapseBody({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
-    <motion.div
-      initial={false}
-      animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-      transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-      style={{ overflow: "hidden" }}
+    <div
+      className={`collapse-body ${open ? "is-open" : ""}`}
+      aria-hidden={!open}
+      inert={!open || undefined}
     >
-      <div className="form-section-body">{children}</div>
-    </motion.div>
+      <div className="collapse-body-clip">
+        <div className="form-section-body">{children}</div>
+      </div>
+    </div>
   );
 }
 
 export default function DashboardPage() {
   const { t } = useLang();
+  const prefersReduced = useReducedMotion();
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
@@ -463,7 +465,11 @@ export default function DashboardPage() {
     <div className="create-root">
       {/* CONTENT */}
       <div className="content">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReduced ? 0 : 0.36, ease: [0.16, 1, 0.3, 1] }}
+        >
 
           {/* DASH ACTIONS */}
           <div className="dash-actions">

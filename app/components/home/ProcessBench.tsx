@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { DataToken, MachinedSeam } from "@/app/components/kiln";
 import {
   gsap,
+  ScrollTrigger,
   useGSAP,
   registerGsap,
 } from "@/app/components/motion";
@@ -78,7 +79,8 @@ export function ProcessBench({ className }: ProcessBenchProps = {}) {
             const tl = gsap.timeline({
               scrollTrigger: {
                 trigger: root,
-                start: "top 78%",
+                start: "top 86%",
+                end: "max",
                 once: true,
               },
             });
@@ -87,13 +89,19 @@ export function ProcessBench({ className }: ProcessBenchProps = {}) {
               tl.fromTo(
                 caliper,
                 { scaleX: 0 },
-                { scaleX: 1, ease: "power2.out", duration: 0.55, force3D: true },
+                {
+                  scaleX: 1,
+                  ease: "power2.out",
+                  duration: 0.52,
+                  force3D: true,
+                  clearProps: "willChange",
+                },
                 0
               );
             }
 
             stations.forEach((el, i) => {
-              const slotStart = i * 0.08;
+              const slotStart = i * 0.07;
               const stationTick = el.querySelector<HTMLElement>(
                 "[data-station-tick]"
               );
@@ -101,14 +109,14 @@ export function ProcessBench({ className }: ProcessBenchProps = {}) {
 
               tl.fromTo(
                 el,
-                { y: 16, scale: 0.99 },
+                { y: 16, scale: 0.99, willChange: "transform" },
                 {
                   y: 0,
                   scale: 1,
                   ease: "power3.out",
                   duration: 0.42,
                   force3D: true,
-                  clearProps: "transform",
+                  clearProps: "transform,willChange",
                 },
                 slotStart
               );
@@ -131,22 +139,26 @@ export function ProcessBench({ className }: ProcessBenchProps = {}) {
                 );
               }
             });
-          } else {
-            stations.forEach((el) => {
-              gsap.from(el, {
-                y: 16,
-                scale: 0.99,
-                duration: 0.45,
-                ease: "power3.out",
-                force3D: true,
-                clearProps: "transform",
-                scrollTrigger: {
-                  trigger: el,
-                  start: "top 90%",
-                  end: "max",
-                  once: true,
-                },
-              });
+          } else if (stations.length > 0) {
+            gsap.set(stations, { y: 16, scale: 0.99, willChange: "transform", force3D: true });
+            ScrollTrigger.batch(stations, {
+              start: "top 92%",
+              end: "max",
+              once: true,
+              interval: 0.04,
+              batchMax: 2,
+              onEnter: (batch) => {
+                gsap.to(batch, {
+                  y: 0,
+                  scale: 1,
+                  duration: 0.42,
+                  stagger: 0.05,
+                  ease: "power3.out",
+                  force3D: true,
+                  overwrite: true,
+                  clearProps: "transform,willChange",
+                });
+              },
             });
           }
         }

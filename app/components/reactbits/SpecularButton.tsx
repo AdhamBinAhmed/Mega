@@ -262,7 +262,9 @@ const SpecularButton = ({
     disabled
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  useEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const button = buttonRef.current;
@@ -294,9 +296,14 @@ const SpecularButton = ({
     const view = { width: 1, height: 1, ratio: 1 };
     const pointer = { x: 0, y: 0, known: false };
     const state = { spot: 0, level: 0, press: 0, ready: false };
+    let cachedRect: DOMRect | null = null;
     let raf = 0;
     let last = 0;
     let visible = true;
+
+    const invalidateRect = () => {
+      cachedRect = null;
+    };
 
     const toRgb = (value: string): number[] => {
       const cached = colors.get(value);
@@ -324,7 +331,8 @@ const SpecularButton = ({
 
     const aim = (s: Settings) => {
       if (!s.followMouse || s.disabled || !pointer.known) return null;
-      const rect = button.getBoundingClientRect();
+      const rect = cachedRect ?? button.getBoundingClientRect();
+      cachedRect = rect;
       const scale = rect.width / view.width || 1;
       const halfX = view.width / 2;
       const halfY = view.height / 2;
@@ -371,7 +379,7 @@ const SpecularButton = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!visible) return;
+      if (!visible || document.hidden) return;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
@@ -400,10 +408,11 @@ const SpecularButton = ({
     };
 
     const wake = () => {
-      if (!raf && visible) raf = requestAnimationFrame(frame);
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
 
     const measure = (entry?: ResizeObserverEntry) => {
+      invalidateRect();
       const box = entry?.borderBoxSize?.[0];
       view.width = Math.max(1, box ? box.inlineSize : button.offsetWidth);
       view.height = Math.max(1, box ? box.blockSize : button.offsetHeight);
@@ -440,6 +449,18 @@ const SpecularButton = ({
       wake();
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+      } else if (visible) {
+        last = 0;
+        wake();
+      }
+    };
+
     const resizeObserver = new ResizeObserver(entries => measure(entries[entries.length - 1]));
     resizeObserver.observe(button);
     const intersection = new IntersectionObserver(entries => {
@@ -453,6 +474,9 @@ const SpecularButton = ({
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerup', onPointerEnd, { passive: true });
     window.addEventListener('pointercancel', onPointerEnd, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     button.addEventListener('pointerdown', onPointerDown);
     measure();
@@ -466,6 +490,9 @@ const SpecularButton = ({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerEnd);
       window.removeEventListener('pointercancel', onPointerEnd);
+      window.removeEventListener('scroll', invalidateRect);
+      window.removeEventListener('resize', invalidateRect);
+      document.removeEventListener('visibilitychange', onVisibility);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       button.removeEventListener('pointerdown', onPointerDown);
       gl.deleteBuffer(buffer);

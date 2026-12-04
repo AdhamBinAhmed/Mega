@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger, useGSAP, registerGsap } from "./lib/gsap";
+import { gsap, ScrollTrigger, useGSAP, registerGsap, scheduleScrollTriggerRefresh } from "./lib/gsap";
 import { setBench, setScrollProgress } from "./lib/bench-store";
 import { useLang } from "./lib/i18n";
 import { SiteFooter } from "./components/kiln";
@@ -78,7 +78,7 @@ export default function Home() {
     const fontsReady = document.fonts?.ready;
     if (fontsReady) {
       fontsReady.then(() => {
-        ScrollTrigger.refresh();
+        scheduleScrollTriggerRefresh();
       });
     }
   }, [dir]);

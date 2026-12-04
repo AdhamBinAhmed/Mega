@@ -24,24 +24,53 @@ function formatCairoTime(): string {
   return CAIRO_FORMATTER.format(new Date());
 }
 
-function subscribe(listener: () => void): () => void {
-  subscribers.add(listener);
-  if (intervalId === null) {
-    currentTimeSnapshot = formatCairoTime();
-    intervalId = setInterval(() => {
-      const next = formatCairoTime();
-      if (next !== currentTimeSnapshot) {
-        currentTimeSnapshot = next;
-        subscribers.forEach((cb) => cb());
-      }
-    }, 1000);
+function startTimer(): void {
+  if (intervalId !== null || typeof document !== "undefined" && document.hidden) return;
+  currentTimeSnapshot = formatCairoTime();
+  intervalId = setInterval(() => {
+    const next = formatCairoTime();
+    if (next !== currentTimeSnapshot) {
+      currentTimeSnapshot = next;
+      subscribers.forEach((cb) => cb());
+    }
+  }, 1000);
+}
+
+function stopTimer(): void {
+  if (intervalId !== null) {
+    clearInterval(intervalId);
+    intervalId = null;
   }
+}
+
+function onVisibilityChange(): void {
+  if (typeof document === "undefined") return;
+  if (document.hidden) {
+    stopTimer();
+  } else if (subscribers.size > 0) {
+    const next = formatCairoTime();
+    const changed = next !== currentTimeSnapshot;
+    currentTimeSnapshot = next;
+    if (changed) subscribers.forEach((cb) => cb());
+    startTimer();
+  }
+}
+
+function subscribe(listener: () => void): () => void {
+  const wasEmpty = subscribers.size === 0;
+  subscribers.add(listener);
+  if (wasEmpty && typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
+  startTimer();
 
   return () => {
     subscribers.delete(listener);
-    if (subscribers.size === 0 && intervalId !== null) {
-      clearInterval(intervalId);
-      intervalId = null;
+    if (subscribers.size === 0) {
+      stopTimer();
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
     }
   };
 }
