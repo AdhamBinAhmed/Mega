@@ -15,6 +15,7 @@ const ELIGIBLE_ROUTES = new Set([
   "/history",
   "/palestine",
   "/login",
+  "/new-era",
   "/dev/components",
 ]);
 
