@@ -171,7 +171,7 @@ export default function MercuryCanvas() {
       const probed =
         canvas.getContext("webgl2", contextOptions) ||
         canvas.getContext("webgl", contextOptions);
-      if (!probed) {
+      if (!probed || probed.isContextLost()) {
         reportWebglContextUnavailable();
         return false;
       }
@@ -205,6 +205,13 @@ export default function MercuryCanvas() {
           frustumCulled: false,
         });
       } catch {
+        reportWebglContextUnavailable();
+        return false;
+      }
+
+      // ogl's Program bails out of its constructor (leaving uniformLocations
+      // unset) when the shaders fail to link; rendering would then throw.
+      if (!renderer.gl.getProgramParameter(program.program, renderer.gl.LINK_STATUS)) {
         reportWebglContextUnavailable();
         return false;
       }
@@ -436,11 +443,15 @@ export default function MercuryCanvas() {
       canvas.removeEventListener("webglcontextlost", onContextLost, false);
       canvas.removeEventListener("webglcontextrestored", onContextRestored, false);
 
+      // Free GPU objects but do NOT force-lose the context: React (StrictMode in
+      // dev, and any effect re-run) can re-run this effect on the SAME <canvas>,
+      // and getContext() would then hand back the lost context — shaders fail
+      // to link and ogl crashes in render(). The browser releases the context
+      // when the canvas element is actually removed.
       const gl = renderer?.gl;
       if (gl && !gl.isContextLost()) {
         program?.remove();
         triangle?.remove();
-        gl.getExtension("WEBGL_lose_context")?.loseContext();
       }
       renderer = null;
       triangle = null;

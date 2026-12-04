@@ -356,7 +356,7 @@ export default function Navbar() {
             <KilnButton
               variant="ghost"
               size="sm"
-              className="min-h-[44px] min-w-[44px] w-auto px-2 sm:px-3"
+              className="max-[374px]:hidden min-h-[44px] min-w-[44px] w-auto px-2 sm:px-3"
               onClick={() => {
                 setCmdOpen(true);
                 setCmdFocus(-1);
