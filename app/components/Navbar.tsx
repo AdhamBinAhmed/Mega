@@ -312,8 +312,14 @@ export default function Navbar() {
             className="flex shrink-0 items-center gap-2.5 text-nowrap"
             aria-label={t("MEGA Devs — home")}
           >
-            <KilnWordmark size="sm" showSub={false} className="sm:hidden" />
-            <KilnWordmark size="md" showSub={true} className="hidden sm:inline-flex" />
+            {/* Visibility lives on wrappers: KilnWordmark's own `inline-flex`
+                beats `hidden` in the generated CSS, so both marks showed on phones. */}
+            <span className="flex sm:hidden">
+              <KilnWordmark size="sm" showSub={false} />
+            </span>
+            <span className="hidden sm:flex">
+              <KilnWordmark size="md" showSub={true} />
+            </span>
           </Link>
 
           {/* Essential links (desktop) */}
