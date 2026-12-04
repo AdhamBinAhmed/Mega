@@ -387,7 +387,7 @@ export default function Navbar() {
             <KilnButton
               variant="ghost"
               size="icon"
-              className="hidden sm:inline-flex min-h-[44px] min-w-[44px]"
+              className="max-sm:hidden min-h-[44px] min-w-[44px]"
               onClick={toggleTheme}
               aria-label={
                 theme === "light"
@@ -407,7 +407,7 @@ export default function Navbar() {
             <KilnButton
               variant="outline"
               size="sm"
-              className="hidden sm:inline-flex"
+              className="max-sm:hidden"
               href="/login"
               data-cursor="launch"
             >
