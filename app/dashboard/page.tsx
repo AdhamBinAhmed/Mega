@@ -36,7 +36,7 @@ import PremiumProfileCard from "../components/PremiumProfileCard";
 import ProProfile from "../components/ProProfile";
 import CardDesignEditor from "../components/pro-designs/CardDesignEditor";
 import DesignPortfolio, { CardSessionContext } from "../components/pro-designs/DesignPortfolio";
-import { normalizeStored, type StoredCardDesign } from "../lib/pro-designs/config";
+import { normalizeStored, serializeStored, type StoredCardDesign } from "../lib/pro-designs/config";
 import { DESIGNS, DESIGN_BY_SLUG, type Config } from "../lib/pro-designs/schemas";
 import { useLang } from "../lib/i18n";
 import { cleanSlug, isReservedSlug } from "../lib/reserved";
@@ -377,10 +377,11 @@ export default function DashboardPage() {
         starfield: formData.starfield,
         gmail: formData.gmail.trim(),
         customLinks: normalizedCustomLinks,
-        // Validated again on every read (readStored) and by cardDesignOk() in
-        // firestore.rules. With no design the key is removed rather than set to
-        // null, so classic/Pro saves never depend on the cardDesign rule.
-        cardDesign: normalizeStored(formData.cardDesign) ?? deleteField(),
+        // Saved as a validated JSON string: the security rules only cap its
+        // size (a per-prop rule check exceeds Firestore's 1,000-expression
+        // limit), and every read re-validates it with readStored(). With no
+        // design the key is removed rather than set to null.
+        cardDesign: serializeStored(formData.cardDesign) ?? deleteField(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });
 

@@ -146,8 +146,23 @@ export function toStored(design: DesignDef, overrides: Config): StoredCardDesign
   return { slug: design.slug, config };
 }
 
-/** Parses an untrusted `cardDesign` field from a profile document. */
+/** Longest `cardDesign` JSON string accepted (mirrors firestore.rules). */
+export const MAX_STORED_CHARS = 8000;
+
+/**
+ * Parses an untrusted `cardDesign` field from a profile document. It is stored
+ * as a JSON string (so the security rules only need one cheap size check);
+ * older documents may hold the object form, which is accepted too.
+ */
 export function readStored(raw: unknown): { design: DesignDef; overrides: Config } | null {
+  if (typeof raw === "string") {
+    if (raw.length > MAX_STORED_CHARS) return null;
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
   if (!raw || typeof raw !== "object") return null;
   const { slug, config } = raw as { slug?: unknown; config?: unknown };
   if (typeof slug !== "string" || !isDesignSlug(slug)) return null;
@@ -173,4 +188,12 @@ export function normalizeStored(raw: unknown): StoredCardDesign | null {
 export function contactHrefFor(gmail: unknown, fallbackAnchor: string): string {
   const email = typeof gmail === "string" ? gmail.trim() : "";
   return /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i.test(email) ? `mailto:${email}` : fallbackAnchor;
+}
+
+/** What the dashboard writes to Firestore: the validated design as JSON. */
+export function serializeStored(stored: StoredCardDesign | null): string | null {
+  const clean = normalizeStored(stored);
+  if (!clean) return null;
+  const json = JSON.stringify(clean);
+  return json.length <= MAX_STORED_CHARS ? json : null;
 }

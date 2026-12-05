@@ -300,6 +300,7 @@ export default function Navbar() {
       {/* ── FLOATING BAR ── */}
       <header
         ref={barRef}
+        data-site-nav=""
         style={{ contain: "layout style" }}
         className={[
           "fixed top-3 inset-x-0 z-50 mx-auto flex h-[54px] w-[calc(100%-1.5rem)] max-w-[1160px] items-center justify-center",

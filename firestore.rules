@@ -121,118 +121,6 @@ service cloud.firestore {
     }
 
     match /profiles/{subdomain} {
-      // Portfolio design (Profile Card / Lanyard / Reflective Card). Generated
-      // from app/lib/pro-designs/schemas.ts; regenerate when props change.
-      // null/absent = classic layout. Only the chosen design's props are
-      // checked, to stay well under the 1,000-expressions-per-request limit.
-      // The webcam toggle is preview-only and is never allowed here.
-      function cardDesignOk(v) {
-        return v == null || (
-          v is map
-          && v.keys().hasOnly(['slug', 'config'])
-          && v.config is map
-          && (
-            (v.slug == 'profile-card' && profileCardConfigOk(v.config))
-            || (v.slug == 'lanyard' && lanyardConfigOk(v.config))
-            || (v.slug == 'reflective-card' && reflectiveCardConfigOk(v.config))
-          )
-        );
-      }
-
-      function profileCardConfigOk(c) {
-        return c.keys().hasOnly([
-          'name', 'title', 'handle', 'status', 'contactText', 'showUserInfo',
-          'theme', 'backdropColor', 'statusColor', 'radius', 'holo', 'glare',
-          'enableTilt', 'tiltStrength', 'parallax', 'intro', 'avatarUrl', 'iconUrl',
-          'miniAvatarUrl', 'enableMobileTilt', 'mobileTiltSensitivity'
-        ])
-          && (!('name' in c) || strOk(c['name'], 120))
-          && (!('title' in c) || strOk(c['title'], 120))
-          && (!('handle' in c) || strOk(c['handle'], 120))
-          && (!('status' in c) || strOk(c['status'], 120))
-          && (!('contactText' in c) || strOk(c['contactText'], 120))
-          && (!('showUserInfo' in c) || c['showUserInfo'] is bool)
-          && (!('theme' in c) || strOk(c['theme'], 20))
-          && (!('backdropColor' in c) || c['backdropColor'] == null || strOk(c['backdropColor'], 7))
-          && (!('statusColor' in c) || strOk(c['statusColor'], 7))
-          && (!('radius' in c) || c['radius'] is number)
-          && (!('holo' in c) || c['holo'] is number)
-          && (!('glare' in c) || c['glare'] is number)
-          && (!('enableTilt' in c) || c['enableTilt'] is bool)
-          && (!('tiltStrength' in c) || c['tiltStrength'] is number)
-          && (!('parallax' in c) || c['parallax'] is number)
-          && (!('intro' in c) || c['intro'] is bool)
-          && (!('avatarUrl' in c) || strOk(c['avatarUrl'], 2048))
-          && (!('iconUrl' in c) || c['iconUrl'] == null || strOk(c['iconUrl'], 2048))
-          && (!('miniAvatarUrl' in c) || c['miniAvatarUrl'] == null || strOk(c['miniAvatarUrl'], 2048))
-          && (!('enableMobileTilt' in c) || c['enableMobileTilt'] is bool)
-          && (!('mobileTiltSensitivity' in c) || c['mobileTiltSensitivity'] is number);
-      }
-
-      function lanyardConfigOk(c) {
-        return c.keys().hasOnly([
-          'cardColor', 'orientation', 'finish', 'cornerRadius', 'size', 'anchor',
-          'strapLength', 'strapColor', 'strapWidth', 'metal', 'gravity', 'damping',
-          'elasticity', 'breeze', 'interactive', 'intro', 'frontImage', 'backImage',
-          'imageFit', 'strapImage'
-        ])
-          && (!('cardColor' in c) || strOk(c['cardColor'], 7))
-          && (!('orientation' in c) || strOk(c['orientation'], 20))
-          && (!('finish' in c) || strOk(c['finish'], 20))
-          && (!('cornerRadius' in c) || c['cornerRadius'] is number)
-          && (!('size' in c) || c['size'] is number)
-          && (!('anchor' in c) || strOk(c['anchor'], 20))
-          && (!('strapLength' in c) || c['strapLength'] is number)
-          && (!('strapColor' in c) || strOk(c['strapColor'], 7))
-          && (!('strapWidth' in c) || c['strapWidth'] is number)
-          && (!('metal' in c) || strOk(c['metal'], 20))
-          && (!('gravity' in c) || c['gravity'] is number)
-          && (!('damping' in c) || c['damping'] is number)
-          && (!('elasticity' in c) || c['elasticity'] is number)
-          && (!('breeze' in c) || c['breeze'] is number)
-          && (!('interactive' in c) || c['interactive'] is bool)
-          && (!('intro' in c) || c['intro'] is bool)
-          && (!('frontImage' in c) || c['frontImage'] == null || strOk(c['frontImage'], 2048))
-          && (!('backImage' in c) || c['backImage'] == null || strOk(c['backImage'], 2048))
-          && (!('imageFit' in c) || strOk(c['imageFit'], 20))
-          && (!('strapImage' in c) || c['strapImage'] == null || strOk(c['strapImage'], 2048));
-      }
-
-      function reflectiveCardConfigOk(c) {
-        return c.keys().hasOnly([
-          'name', 'role', 'badge', 'status', 'idLabel', 'idValue',
-          'theme', 'tint', 'statusColor', 'width', 'height', 'radius',
-          'metalness', 'roughness', 'blurStrength', 'grayscale', 'warp', 'warpScale',
-          'shine', 'bevel', 'glare', 'enableTilt', 'tiltStrength', 'intro',
-          'videoSrc'
-        ])
-          && (!('name' in c) || strOk(c['name'], 120))
-          && (!('role' in c) || strOk(c['role'], 120))
-          && (!('badge' in c) || strOk(c['badge'], 120))
-          && (!('status' in c) || strOk(c['status'], 120))
-          && (!('idLabel' in c) || strOk(c['idLabel'], 120))
-          && (!('idValue' in c) || strOk(c['idValue'], 120))
-          && (!('theme' in c) || strOk(c['theme'], 20))
-          && (!('tint' in c) || strOk(c['tint'], 7))
-          && (!('statusColor' in c) || strOk(c['statusColor'], 7))
-          && (!('width' in c) || c['width'] is number || strOk(c['width'], 8))
-          && (!('height' in c) || c['height'] is number || strOk(c['height'], 8))
-          && (!('radius' in c) || c['radius'] is number)
-          && (!('metalness' in c) || c['metalness'] is number)
-          && (!('roughness' in c) || c['roughness'] is number)
-          && (!('blurStrength' in c) || c['blurStrength'] is number)
-          && (!('grayscale' in c) || c['grayscale'] is number)
-          && (!('warp' in c) || c['warp'] is number)
-          && (!('warpScale' in c) || c['warpScale'] is number)
-          && (!('shine' in c) || c['shine'] is number)
-          && (!('bevel' in c) || c['bevel'] is number)
-          && (!('glare' in c) || c['glare'] is number)
-          && (!('enableTilt' in c) || c['enableTilt'] is bool)
-          && (!('tiltStrength' in c) || c['tiltStrength'] is number)
-          && (!('intro' in c) || c['intro'] is bool)
-          && (!('videoSrc' in c) || c['videoSrc'] == null || strOk(c['videoSrc'], 2048));
-      }
-
       // Every key the dashboard writes (app/dashboard/page.tsx). Anything
       // outside this set is rejected rather than silently stored.
       function profileShapeOk() {
@@ -275,8 +163,12 @@ service cloud.firestore {
           && boolOk(d.get('sonarPulse', false)) && boolOk(d.get('scanlineEffect', false))
           && boolOk(d.get('shineSweep', false)) && boolOk(d.get('borderBeam', false))
           && boolOk(d.get('starfield', false))
-          // Portfolio design: null (classic) or a validated { slug, config }.
-          && cardDesignOk(d.get('cardDesign', null));
+          // Portfolio design: absent/null (classic) or a JSON string of
+          // { slug, config }. Only its size is checked here: validating every
+          // design prop in rules exceeds Firestore's 1,000-expressions-per-
+          // request limit. The app strictly re-validates it on every read
+          // (readStored in app/lib/pro-designs/config.ts) before rendering.
+          && (d.get('cardDesign', null) == null || strOk(d.get('cardDesign', null), 8000));
       }
 
       allow read: if true;
