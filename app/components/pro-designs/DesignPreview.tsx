@@ -131,7 +131,7 @@ export function DesignRenderer({ design, config, onContactClick, onWebcamError }
           {withPhoto ? (
             <ReflectivePhotoContent
               photo={photo}
-              photoOpacity={typeof config.photoOpacity === "number" ? config.photoOpacity : 0.85}
+              photoOpacity={typeof config.photoOpacity === "number" ? config.photoOpacity : 0.8}
               theme={config.theme === "light" ? "light" : "dark"}
               name={text("name")}
               role={text("role")}

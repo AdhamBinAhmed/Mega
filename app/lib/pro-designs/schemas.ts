@@ -385,7 +385,7 @@ const REFLECTIVE_CARD: DesignDef = {
       key: "photoOpacity",
       label: "Photo strength",
       group: "media",
-      default: 0.85,
+      default: 0.8,
       min: 0.2,
       max: 1,
       step: 0.01,
