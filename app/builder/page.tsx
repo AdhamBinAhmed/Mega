@@ -106,6 +106,11 @@ export default function BuilderPage() {
 
   // ── Page management ──
   const addPage = () => {
+    // firestore.rules (siteShapeOk) rejects sites with more than 20 pages.
+    if (pages.length >= 20) {
+      showToast("A site can have at most 20 pages.", "err");
+      return;
+    }
     const n = pages.length + 1;
     const pg = createPage(`Page ${n}`);
     setPages((ps) => [...ps, pg]);

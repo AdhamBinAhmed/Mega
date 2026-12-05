@@ -46,6 +46,14 @@ import "../[subdomain]/subdomain-bg.css";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
+// Mirror the per-field caps in firestore.rules (profileShapeOk). A value over
+// a cap makes the whole save fail with "Missing or insufficient permissions".
+const MAX_CUSTOM_LINKS = 20;
+const FIELD_CAPS: Record<string, number> = {
+  name: 120, role: 200, gmail: 254, telegram: 200, whatsapp: 40,
+  instagram: 200, facebook: 200, github: 200, phone: 40,
+};
+
 const ACCENT_THEMES = [
   { id: "blue", label: "Electric Blue", swatch: "#38bdf8" },
   { id: "purple", label: "Deep Purple", swatch: "#a78bfa" },
@@ -214,6 +222,7 @@ export default function DashboardPage() {
   };
 
   const handleAddCustomLink = () => {
+    if (formData.customLinks.length >= MAX_CUSTOM_LINKS) return;
     setFormData({
       ...formData,
       customLinks: [...formData.customLinks, { id: Date.now().toString(), title: "", url: "" }]
@@ -284,6 +293,22 @@ export default function DashboardPage() {
       title: link.title.trim(),
       url: normalizeExternalUrl(link.url),
     }));
+
+    const outgoing: Record<string, string> = {
+      name: trimmedName, role: formData.role.trim(), gmail: formData.gmail.trim(),
+      telegram: normalizedTelegram, whatsapp: formData.whatsapp.trim(),
+      instagram: normalizedInstagram, facebook: normalizedFacebook,
+      github: normalizedGithub, phone: formData.phone.trim(),
+    };
+    const tooLong = Object.keys(FIELD_CAPS).find((k) => outgoing[k].length > FIELD_CAPS[k]);
+    if (tooLong) {
+      setError(`"${tooLong}" is too long (max ${FIELD_CAPS[tooLong]} characters).`);
+      return;
+    }
+    if (normalizedCustomLinks.length > MAX_CUSTOM_LINKS) {
+      setError(`You can add at most ${MAX_CUSTOM_LINKS} custom links.`);
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -664,7 +689,7 @@ export default function DashboardPage() {
                 <div className="form-group">
                   <label className="label">{t("Full Name")}</label>
                   <input
-                    type="text" className="input" name="name"
+                    type="text" className="input" name="name" maxLength={120}
                     placeholder="John Doe" value={formData.name} onChange={handleChange} required
                   />
                 </div>
@@ -672,7 +697,7 @@ export default function DashboardPage() {
                 <div className="form-group">
                   <label className="label">{t("Role / Tagline")}</label>
                   <input
-                    type="text" className="input" name="role"
+                    type="text" className="input" name="role" maxLength={200}
                     placeholder="Frontend Developer" value={formData.role} onChange={handleChange}
                   />
                 </div>
@@ -680,7 +705,7 @@ export default function DashboardPage() {
                 <div className="form-group">
                   <label className="label">{t("Gmail Address")}</label>
                   <input
-                    type="email" className="input" name="gmail"
+                    type="email" className="input" name="gmail" maxLength={254}
                     placeholder="your.email@gmail.com" value={formData.gmail} onChange={handleChange}
                   />
                 </div>
@@ -752,14 +777,14 @@ export default function DashboardPage() {
                   <div className="form-group">
                     <label className="label">{t("Telegram Link")}</label>
                     <input
-                      type="url" className="input" name="telegram"
+                      type="url" className="input" name="telegram" maxLength={200}
                       placeholder="https://t.me/username" value={formData.telegram} onChange={handleChange}
                     />
                   </div>
                   <div className="form-group">
                     <label className="label">{t("WhatsApp Link / Number")}</label>
                     <input
-                      type="text" className="input" name="whatsapp"
+                      type="text" className="input" name="whatsapp" maxLength={40}
                       placeholder="https://wa.me/1234567890" value={formData.whatsapp} onChange={handleChange}
                     />
                   </div>
@@ -769,14 +794,14 @@ export default function DashboardPage() {
                   <div className="form-group">
                     <label className="label">{t("Instagram Link")}</label>
                     <input
-                      type="url" className="input" name="instagram"
+                      type="url" className="input" name="instagram" maxLength={200}
                       placeholder="https://instagram.com/username" value={formData.instagram} onChange={handleChange}
                     />
                   </div>
                   <div className="form-group">
                     <label className="label">{t("Facebook Link")}</label>
                     <input
-                      type="url" className="input" name="facebook"
+                      type="url" className="input" name="facebook" maxLength={200}
                       placeholder="https://facebook.com/username" value={formData.facebook} onChange={handleChange}
                     />
                   </div>
@@ -786,14 +811,14 @@ export default function DashboardPage() {
                   <div className="form-group">
                     <label className="label">{t("GitHub Link")}</label>
                     <input
-                      type="url" className="input" name="github"
+                      type="url" className="input" name="github" maxLength={200}
                       placeholder="https://github.com/username" value={formData.github} onChange={handleChange}
                     />
                   </div>
                   <div className="form-group">
                     <label className="label">{t("Phone Number")}</label>
                     <input
-                      type="tel" className="input" name="phone"
+                      type="tel" className="input" name="phone" maxLength={40}
                       placeholder="+1 234 567 8900" value={formData.phone} onChange={handleChange}
                     />
                   </div>
