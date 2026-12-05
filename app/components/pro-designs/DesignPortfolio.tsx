@@ -4,12 +4,13 @@ import { createContext, useContext, useEffect, useMemo, type CSSProperties } fro
 import { FiArrowDown, FiArrowUpRight } from "react-icons/fi";
 import { useLang } from "@/app/lib/i18n";
 import { safeUrl } from "@/app/lib/sanitizeUrl";
-import { contactHrefFor, mountKey, readStored, resolveConfig } from "@/app/lib/pro-designs/config";
+import { contactHrefFor, mountKey, readStored, resolveConfig, safeMediaUrl } from "@/app/lib/pro-designs/config";
 import type { Config, DesignSlug } from "@/app/lib/pro-designs/schemas";
 import { buildLinks, type Profile } from "../pro/proData";
 import { DesignRenderer } from "./DesignPreview";
 import "./i18n";
 import "../../[subdomain]/pro-design.css";
+import "../../[subdomain]/subdomain-bg.css";
 
 /**
  * Editor-only extras for the dashboard preview: session props that are never
@@ -48,6 +49,30 @@ function backdrop(slug: DesignSlug, light: boolean): string {
       return "radial-gradient(80% 60% at 75% 40%, rgba(255,255,255,0.07) 0%, transparent 60%), radial-gradient(40% 35% at 15% 15%, rgba(var(--dp-glow),0.2) 0%, transparent 70%), #08080a";
   }
 }
+
+/**
+ * The profile's "Background Style" (Appearance section), as the same layer
+ * classes the classic profile uses. "bg-grid" (the default) keeps the
+ * design's own fine grid; "plain" shows only the design's backdrop.
+ */
+const BG_LAYERS: Record<string, string[]> = {
+  "bg-glow": ["bg-glow"],
+  noise: ["noise"],
+  "bg-aurora": ["bg-aurora"],
+  "bg-cyber": ["bg-cyber"],
+  "bg-stars": ["bg-stars"],
+  "bg-holo": ["bg-holo"],
+  "bg-glass": ["bg-glass-orbs"],
+  "bg-mesh": ["bg-mesh"],
+  "bg-matrix": ["bg-matrix"],
+  "bg-vapor": ["bg-vapor"],
+  "bg-topo": ["bg-topo"],
+  "bg-bokeh": ["bg-bokeh"],
+  "bg-liquid": ["bg-liquid"],
+  "bg-nebula": ["bg-nebula"],
+  "bg-plasma": ["bg-plasma"],
+  "bg-circuit": ["bg-circuit"],
+};
 
 const EYEBROW: Record<DesignSlug, string> = {
   "profile-card": "/ portfolio",
@@ -117,6 +142,10 @@ export default function DesignPortfolio({ profile, preview = false }: { profile:
     color: ink,
   } as CSSProperties;
 
+  const bgStyle = typeof profile.backgroundStyle === "string" ? profile.backgroundStyle : "bg-grid";
+  // http(s) from Firestore, or the dashboard's in-tab blob: preview.
+  const customBg = bgStyle === "custom" ? safeMediaUrl(profile.customBgUrl) : null;
+
   const firstName = name.split(/\s+/)[0];
 
   return (
@@ -125,17 +154,35 @@ export default function DesignPortfolio({ profile, preview = false }: { profile:
       style={rootStyle}
       data-portfolio-design={design.slug}
     >
-      {/* Fine grid texture */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60"
-        style={{
-          backgroundImage: `linear-gradient(var(--dp-line) 1px, transparent 1px), linear-gradient(90deg, var(--dp-line) 1px, transparent 1px)`,
-          backgroundSize: "64px 64px",
-          maskImage: "radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%)",
-          WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%)",
-        }}
-      />
+      {/* Background Style from the profile's Appearance settings */}
+      {bgStyle === "bg-grid" && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-60"
+          style={{
+            backgroundImage: `linear-gradient(var(--dp-line) 1px, transparent 1px), linear-gradient(90deg, var(--dp-line) 1px, transparent 1px)`,
+            backgroundSize: "64px 64px",
+            maskImage: "radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%)",
+            WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 30%, #000 30%, transparent 80%)",
+          }}
+        />
+      )}
+      {(BG_LAYERS[bgStyle] ?? []).map((cls) => (
+        <div key={cls} aria-hidden="true" className={cls} />
+      ))}
+      {bgStyle === "custom" && customBg && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `url("${customBg}")`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundAttachment: preview ? undefined : "fixed",
+            opacity: 0.3,
+          }}
+        />
+      )}
 
       {/* Top bar */}
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5 @3xl:px-8">

@@ -812,7 +812,7 @@ export default function DashboardPage() {
                 </button>
                 <CollapseBody open={openSections["04"]}>
 
-                <div className="grid-2-col" style={formData.proDesign || formData.cardDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
+                <div className="grid-2-col" style={formData.proDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
                   <div className="form-group">
                     <label className="label">{t("Background Style")}</label>
                     <select className="select" name="backgroundStyle" value={formData.backgroundStyle} onChange={handleChange}>
@@ -1274,7 +1274,7 @@ export default function DashboardPage() {
                     <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
                       {formData.cardDesign ? (
                         <div className="preview-pro-wrap">
-                          <DesignPortfolio profile={deferredPreviewProfile} preview />
+                          <DesignPortfolio profile={{ ...deferredPreviewProfile, customBgUrl: bgImagePreview || "" }} preview />
                         </div>
                       ) : formData.proDesign ? (
                         deferredPreviewProfile.name ? (
