@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900" viewBox="0 0 640 900">
+  <defs>
+    <radialGradient id="glow" cx="0.85" cy="0.1" r="0.9"><stop offset="0" stop-color="#ef4444" stop-opacity="0.45"/><stop offset="0.6" stop-color="#ef4444" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="640" height="900" fill="#0b0b0d"/>
+  <rect width="640" height="900" fill="url(#grid)"/>
+  <rect width="640" height="900" fill="url(#glow)"/>
+  <rect x="56" y="150" width="96" height="10" fill="#ef4444"/>
+  <path d="M56 300V196h24l30 42 30-42h24v104h-24v-60l-30 40-30-40v60z" fill="#f4f2ed"/>
+  <text x="56" y="390" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" letter-spacing="2" fill="#f4f2ed">MEGA DEVS</text>
+  <text x="56" y="436" font-family="Arial, Helvetica, sans-serif" font-size="26" letter-spacing="6" fill="#8a8780">ENGINEERING STUDIO</text>
+  <rect x="56" y="700" width="528" height="2" fill="#ffffff" fill-opacity="0.12"/>
+  <text x="56" y="760" font-family="Courier New, monospace" font-size="26" letter-spacing="4" fill="#8a8780">ACCESS · ALL AREAS</text>
+  <text x="56" y="810" font-family="Courier New, monospace" font-size="30" font-weight="700" letter-spacing="4" fill="#ef4444">MEGADEVS.SITE</text>
+</svg>

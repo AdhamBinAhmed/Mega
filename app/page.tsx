@@ -10,6 +10,7 @@ import HeroBench from "./components/home/HeroBench";
 import CapabilitiesBench from "./components/home/CapabilitiesBench";
 import ProcessBench from "./components/home/ProcessBench";
 import WorksBench from "./components/home/WorksBench";
+import ProDesignsSection from "./components/home/ProDesignsSection";
 import StackFaqBench from "./components/home/StackFaqBench";
 import DispatchBench from "./components/home/DispatchBench";
 
@@ -97,6 +98,7 @@ export default function Home() {
         <CapabilitiesBench />
         <ProcessBench />
         <WorksBench />
+        <ProDesignsSection />
         <StackFaqBench />
         <DispatchBench />
       </main>

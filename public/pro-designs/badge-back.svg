@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900" viewBox="0 0 640 900">
+  <rect width="640" height="900" fill="#ef4444"/>
+  <g fill="#0b0b0d">
+    <path d="M220 520V320h46l54 80 54-80h46v200h-46V404l-54 76-54-76v116z"/>
+    <text x="320" y="610" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700" letter-spacing="10">MEGA DEVS</text>
+    <text x="320" y="820" text-anchor="middle" font-family="Courier New, monospace" font-size="24" letter-spacing="6">IF FOUND, RETURN TO STUDIO</text>
+  </g>
+</svg>

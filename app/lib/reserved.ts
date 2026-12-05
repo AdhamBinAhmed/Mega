@@ -11,6 +11,7 @@ export const RESERVED_SLUGS = new Set<string>([
   "works",
   "history",
   "palestine",
+  "pro-designs",
   "site",
   // Infra / common
   "www",
