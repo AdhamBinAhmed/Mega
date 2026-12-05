@@ -106,6 +106,8 @@ export interface DesignDef {
   title: string;
   tagline: string;
   description: string;
+  /** Dashboard banner copy, in the same voice as the Pro Design banner. */
+  bannerDescription: string;
   /** "webgl" | "webgl2" | null — what the preview needs to render. */
   needs: "webgl" | "webgl2" | null;
   controls: Control[];
@@ -125,6 +127,8 @@ const BRAND_RED = "#ef4444";
 
 const PROFILE_CARD: DesignDef = {
   slug: "profile-card",
+  bannerDescription:
+    "Replace your whole page with a holographic portfolio — a glass profile card with light-catching foil, a bold name hero & link grid. Uses your name, role, photo & links.",
   component: "ProfileCard",
   title: "Profile Card",
   tagline: "Holographic tilt card",
@@ -213,6 +217,8 @@ const PROFILE_CARD: DesignDef = {
 
 const LANYARD: DesignDef = {
   slug: "lanyard",
+  bannerDescription:
+    "Replace your whole page with an access-pass portfolio — a 3D badge on a strap that visitors can drag, throw & flip, plus your link grid. Uses your name, role, photo & links.",
   component: "Lanyard",
   title: "Lanyard",
   tagline: "3D physics badge",
@@ -306,6 +312,8 @@ const LANYARD: DesignDef = {
 
 const REFLECTIVE_CARD: DesignDef = {
   slug: "reflective-card",
+  bannerDescription:
+    "Replace your whole page with a brushed-metal portfolio — a reflective ID card that tilts & catches the light, plus your link grid. Uses your name, role, photo & links.",
   component: "ReflectiveCard",
   title: "Reflective Card",
   tagline: "Brushed-metal ID card",

@@ -12,42 +12,14 @@ import {
   type ProfileIdentity,
   type StoredCardDesign,
 } from "@/app/lib/pro-designs/config";
-import { DESIGNS, GROUPS, type Config, type ConfigValue, type GroupId } from "@/app/lib/pro-designs/schemas";
+import { GROUPS, type Config, type ConfigValue, type GroupId } from "@/app/lib/pro-designs/schemas";
 import { ControlField, FIELD, MediaUploadContext, SMALL_BUTTON, type MediaUploader } from "./Controls";
 import { useWebglSupport } from "./DesignPreview";
 import "./i18n";
 
-function DesignOption({
-  checked,
-  title,
-  tagline,
-  onSelect,
-}: {
-  checked: boolean;
-  title: string;
-  tagline: string;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      onClick={onSelect}
-      className={[
-        "flex min-h-16 flex-col items-start justify-center gap-1 border px-3 py-2.5 text-start transition-colors",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt-ink",
-        checked ? "border-volt bg-recess" : "border-seam bg-plate hover:border-seam-strong",
-      ].join(" ")}
-    >
-      <span className="font-sans text-[13px] font-semibold text-ink">{title}</span>
-      {tagline ? <span className="font-sans text-xs text-ink-mute">{tagline}</span> : null}
-    </button>
-  );
-}
-
 /**
- * Dashboard section for picking and styling a full portfolio design.
+ * Dashboard "Design options" for the enabled portfolio design (the banners
+ * above turn designs on and off).
  * Saves `cardDesign: { slug, config }` (overrides only) through onChange;
  * the session (webcam) never leaves the dashboard.
  */
@@ -111,25 +83,9 @@ export default function CardDesignEditor({
     onChange(toStored(design, { ...overrides, [key]: next }));
   };
 
-  const pick = (slug: StoredCardDesign["slug"] | null) => {
-    onSessionChange({});
-    onChange(slug ? { slug, config: {} } : null);
-  };
 
   return (
     <div className="flex flex-col gap-5">
-      <div role="radiogroup" aria-label={t("Portfolio design")} className="grid grid-cols-2 gap-2">
-        <DesignOption checked={!design} title={t("Classic")} tagline={t("Your current layout")} onSelect={() => pick(null)} />
-        {DESIGNS.map((d) => (
-          <DesignOption
-            key={d.slug}
-            checked={design?.slug === d.slug}
-            title={t(d.title)}
-            tagline={t(d.tagline)}
-            onSelect={() => pick(d.slug)}
-          />
-        ))}
-      </div>
 
       {design && resolved ? (
         <>

@@ -32,6 +32,15 @@ registerTranslations("ar", {
   "Your current layout": "تصميمك الحالي",
   "Your whole portfolio is rebuilt around it, using the name, role, photo, accent color and links you already entered.":
     "يُعاد بناء معرض أعمالك بالكامل حوله، باستخدام الاسم والدور والصورة واللون والروابط التي أدخلتها بالفعل.",
+  "Design options": "خيارات التصميم",
+  "colors, effects & motion": "الألوان والتأثيرات والحركة",
+  Enable: "تفعيل",
+  "Replace your whole page with a holographic portfolio — a glass profile card with light-catching foil, a bold name hero & link grid. Uses your name, role, photo & links.":
+    "استبدل صفحتك بالكامل بمعرض أعمال هولوغرافي — بطاقة زجاجية بطبقة تلتقط الضوء، وواجهة باسمك وشبكة روابط. يستخدم اسمك ودورك وصورتك وروابطك.",
+  "Replace your whole page with an access-pass portfolio — a 3D badge on a strap that visitors can drag, throw & flip, plus your link grid. Uses your name, role, photo & links.":
+    "استبدل صفحتك بالكامل بمعرض أعمال على شكل تصريح دخول — بطاقة ثلاثية الأبعاد على شريط يسحبها الزوار ويرمونها ويقلبونها، مع شبكة روابطك. يستخدم اسمك ودورك وصورتك وروابطك.",
+  "Replace your whole page with a brushed-metal portfolio — a reflective ID card that tilts & catches the light, plus your link grid. Uses your name, role, photo & links.":
+    "استبدل صفحتك بالكامل بمعرض أعمال من المعدن المصقول — بطاقة هوية عاكسة تميل وتلتقط الضوء، مع شبكة روابطك. يستخدم اسمك ودورك وصورتك وروابطك.",
   // Portfolio page
   Connect: "تواصل",
   connect: "تواصل",

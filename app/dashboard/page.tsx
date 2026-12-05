@@ -37,7 +37,7 @@ import ProProfile from "../components/ProProfile";
 import CardDesignEditor from "../components/pro-designs/CardDesignEditor";
 import DesignPortfolio, { CardSessionContext } from "../components/pro-designs/DesignPortfolio";
 import { normalizeStored, type StoredCardDesign } from "../lib/pro-designs/config";
-import type { Config } from "../lib/pro-designs/schemas";
+import { DESIGNS, DESIGN_BY_SLUG, type Config } from "../lib/pro-designs/schemas";
 import { useLang } from "../lib/i18n";
 import { cleanSlug, isReservedSlug } from "../lib/reserved";
 import { addQuotaWrite, newBatch } from "../lib/rateLimit";
@@ -582,6 +582,39 @@ export default function DashboardPage() {
               {formData.proDesign ? t("✓ Enabled — Turn Off") : t("Enable Pro Design")}
             </button>
           </div>
+
+          {/* ── PORTFOLIO DESIGN BANNERS: same on/off model as Pro Design ── */}
+          {DESIGNS.map((design) => {
+            const on = formData.cardDesign?.slug === design.slug;
+            return (
+              <div key={design.slug} className={`pro-banner ${on ? "is-on" : ""}`}>
+                <div className="pro-banner-copy">
+                  <div className="pro-banner-title">
+                    {t(design.title)} {on ? t("· ON") : ""}
+                  </div>
+                  <div className="pro-banner-desc">{t(design.bannerDescription)}</div>
+                </div>
+                <button
+                  type="button"
+                  className={`pro-toggle-btn ${on ? "is-on" : ""}`}
+                  data-cursor="build"
+                  onClick={() => {
+                    setCardSession({});
+                    setFormData((f) => ({
+                      ...f,
+                      // One full-page layout at a time: turning a design on
+                      // turns Pro Design and the other designs off.
+                      cardDesign: on ? null : { slug: design.slug, config: {} },
+                      proDesign: on ? f.proDesign : false,
+                    }));
+                    if (!on) setOpenSections((s) => ({ ...s, "06": true }));
+                  }}
+                >
+                  {on ? t("✓ Enabled — Turn Off") : `${t("Enable")} ${t(design.title)}`}
+                </button>
+              </div>
+            );
+          })}
 
           {success && (
             <div className="success-box">
@@ -1131,12 +1164,15 @@ export default function DashboardPage() {
                 </CollapseBody>
               </div>
 
+              {formData.cardDesign && (
               <div className={`form-section glass-card ${openSections["06"] ? "open" : ""}`}>
                 <button type="button" className="form-section-head" onClick={() => toggleSection("06")}>
                   <span className="form-section-num">06</span>
                   <div>
-                    <div className="form-section-title">{t("Portfolio design")}</div>
-                    <div className="form-section-desc">{t("Turn your whole portfolio into a 3D or holographic design")}</div>
+                    <div className="form-section-title">{t("Design options")}</div>
+                    <div className="form-section-desc">
+                      {t(DESIGN_BY_SLUG[formData.cardDesign.slug].title)} · {t("colors, effects & motion")}
+                    </div>
                   </div>
                   <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
@@ -1152,6 +1188,7 @@ export default function DashboardPage() {
                   />
                 </CollapseBody>
               </div>
+              )}
             </form>
 
             {/* ── LIVE PREVIEW ── */}
