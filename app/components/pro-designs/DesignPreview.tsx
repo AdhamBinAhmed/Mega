@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useSyncExternalStore } from "react";
 import { useLang } from "@/app/lib/i18n";
+import ReflectivePhotoContent from "./ReflectivePhotoContent";
 import type { Config, DesignDef, DesignSlug } from "@/app/lib/pro-designs/schemas";
 
 /** Card-shaped placeholder: the static poster and the loading skeleton. */
@@ -109,13 +110,39 @@ export function DesignRenderer({ design, config, onContactClick, onWebcamError }
   if (supported === null) return <DesignSkeleton slug={design.slug} />;
   if (!supported && design.needs) return <WebglFallback needs={design.needs} />;
 
-  const c = config as Record<string, never>;
+  // Wrapper-only settings (e.g. the Reflective Card photo) are not props of
+  // the React Bits components, so they are split off before spreading.
+  const props: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(config)) {
+    if (!design.controls.some((ctl) => ctl.key === key && ctl.wrapper)) props[key] = value;
+  }
+  const c = props as Record<string, never>;
   switch (design.component) {
     case "ProfileCard":
       return <ProfileCard {...c} onContactClick={onContactClick} />;
     case "Lanyard":
       return <Lanyard {...c} />;
-    case "ReflectiveCard":
-      return <ReflectiveCard {...c} onWebcamError={onWebcamError} />;
+    case "ReflectiveCard": {
+      const photo = typeof config.photo === "string" && config.photo ? config.photo : null;
+      const withPhoto = !!photo && config.showPhoto !== false;
+      const text = (k: string) => (typeof config[k] === "string" ? (config[k] as string) : undefined);
+      return (
+        <ReflectiveCard {...c} onWebcamError={onWebcamError}>
+          {withPhoto ? (
+            <ReflectivePhotoContent
+              photo={photo}
+              photoOpacity={typeof config.photoOpacity === "number" ? config.photoOpacity : 0.85}
+              theme={config.theme === "light" ? "light" : "dark"}
+              name={text("name")}
+              role={text("role")}
+              badge={text("badge")}
+              status={text("status")}
+              idLabel={text("idLabel")}
+              idValue={text("idValue")}
+            />
+          ) : undefined}
+        </ReflectiveCard>
+      );
+    }
   }
 }

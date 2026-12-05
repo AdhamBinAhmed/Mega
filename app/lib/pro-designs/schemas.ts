@@ -35,6 +35,11 @@ interface BaseControl {
   hint?: string;
   /** Only read on mount: a change remounts the component. */
   mountOnly?: boolean;
+  /**
+   * Not a prop of the React Bits component: used by our wrapper (e.g. the
+   * owner's photo rendered inside the Reflective Card via its `children`).
+   */
+  wrapper?: boolean;
   /** Never written to share links, localStorage or exported JSON. */
   sessionOnly?: boolean;
 }
@@ -358,6 +363,35 @@ const REFLECTIVE_CARD: DesignDef = {
       hint: "Without one the card reflects a soft studio.",
     },
     {
+      kind: "image",
+      key: "photo",
+      label: "Photo",
+      group: "media",
+      default: undefined,
+      wrapper: true,
+      hint: "Shown inside the card; the metal keeps reflecting over it.",
+    },
+    {
+      kind: "boolean",
+      key: "showPhoto",
+      label: "Show my photo",
+      group: "media",
+      default: true,
+      wrapper: true,
+      hint: "Uses your profile photo, blended into the metal so the reflection still shows.",
+    },
+    {
+      kind: "number",
+      key: "photoOpacity",
+      label: "Photo strength",
+      group: "media",
+      default: 0.85,
+      min: 0.2,
+      max: 1,
+      step: 0.01,
+      wrapper: true,
+    },
+    {
       kind: "boolean",
       key: "webcam",
       label: "Reflect my camera",
@@ -367,7 +401,7 @@ const REFLECTIVE_CARD: DesignDef = {
       hint: "Preview only: try it here. It is never saved, and visitors are never asked for their camera.",
     },
   ],
-  identity: { name: "name", role: "role" },
+  identity: { name: "name", role: "role", photo: "photoUrl" },
   presets: [
     { id: "brand-red", label: "Brand Red", values: { statusColor: BRAND_RED, tint: "#ffe1e1" } },
     { id: "red-metal", label: "Red Metal", values: { statusColor: BRAND_RED, tint: BRAND_RED, shine: 1.4 } },

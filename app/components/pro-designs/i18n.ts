@@ -164,6 +164,12 @@ registerTranslations("ar", {
   "Preview only: try it here. It is never saved, and visitors are never asked for their camera.":
     "للمعاينة فقط: جرّبه هنا. لا يُحفظ أبدًا، ولا يُطلب من الزوار إذن الكاميرا.",
 
+  Photo: "الصورة",
+  "Shown inside the card; the metal keeps reflecting over it.": "تظهر داخل البطاقة، ويستمر المعدن في الانعكاس فوقها.",
+  "Show my photo": "اعرض صورتي",
+  "Uses your profile photo, blended into the metal so the reflection still shows.":
+    "تستخدم صورة ملفك الشخصي، مدموجة في المعدن ليبقى الانعكاس ظاهرًا.",
+  "Photo strength": "قوة الصورة",
   // Options
   dark: "داكن",
   light: "فاتح",
