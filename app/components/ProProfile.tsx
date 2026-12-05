@@ -1,22 +1,16 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import Aurora from "./pro/Aurora";
 import Nav from "./pro/Nav";
 import Hero from "./pro/Hero";
 import LinkCard from "./pro/LinkCard";
 import { buildIdentity, buildLinks, type Profile } from "./pro/proData";
-import CardDesignHero from "./pro-designs/CardDesignHero";
-import { contactHrefFor } from "../lib/pro-designs/config";
 import "../[subdomain]/pro-design.css";
 
 export default function ProProfile({ profile, preview = false }: { profile: Profile; preview?: boolean }) {
   const identity = buildIdentity(profile);
   const links = buildLinks(profile);
-  const cardIdentity = useMemo(
-    () => ({ name: profile.name, role: profile.role, subdomain: profile.subdomain, photoUrl: profile.photoUrl }),
-    [profile.name, profile.role, profile.subdomain, profile.photoUrl]
-  );
 
   // Full takeover: hide the global MEGA navbar while this page is mounted.
   useEffect(() => {
@@ -33,16 +27,8 @@ export default function ProProfile({ profile, preview = false }: { profile: Prof
         <Nav identity={identity} github={(profile.github || "").trim() || undefined} />
         <Hero identity={identity} preview={preview} />
 
-        {/* Card design chosen in the dashboard (renders nothing when unset) */}
-        <CardDesignHero
-          compact={preview}
-          cardDesign={profile.cardDesign}
-          identity={cardIdentity}
-          contactHref={contactHrefFor(profile.gmail, "#connect")}
-        />
-
         {/* Connect */}
-        <section id="connect" className="relative mx-auto max-w-5xl scroll-mt-8 px-4 sm:px-6 pb-24">
+        <section className="relative mx-auto max-w-5xl px-4 sm:px-6 pb-24">
           <div className="mb-10 flex items-end justify-between gap-6">
             <div>
               <p className="font-mono text-xs tracking-[0.35em] uppercase text-[var(--violet)]">

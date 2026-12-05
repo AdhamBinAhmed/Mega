@@ -47,7 +47,7 @@ function DesignOption({
 }
 
 /**
- * Dashboard section for picking and customizing the portfolio card design.
+ * Dashboard section for picking and styling a full portfolio design.
  * Saves `cardDesign: { slug, config }` (overrides only) through onChange;
  * the session (webcam) never leaves the dashboard.
  */
@@ -87,10 +87,14 @@ export default function CardDesignEditor({
     return () => window.clearTimeout(id);
   }, [confirmReset]);
 
+  // Props that come from the profile (name, role, photo…) aren't edited here.
   const groups = useMemo(
     () =>
       design
-        ? GROUPS.map((g) => ({ ...g, controls: design.controls.filter((c) => c.group === g.id) })).filter(
+        ? GROUPS.map((g) => ({
+            ...g,
+            controls: design.controls.filter((c) => c.group === g.id && !(c.key in design.identity)),
+          })).filter(
             (g) => g.controls.length > 0
           )
         : [],
@@ -114,8 +118,8 @@ export default function CardDesignEditor({
 
   return (
     <div className="flex flex-col gap-5">
-      <div role="radiogroup" aria-label={t("Card design")} className="grid grid-cols-2 gap-2">
-        <DesignOption checked={!design} title={t("None")} tagline={t("Just the profile")} onSelect={() => pick(null)} />
+      <div role="radiogroup" aria-label={t("Portfolio design")} className="grid grid-cols-2 gap-2">
+        <DesignOption checked={!design} title={t("Classic")} tagline={t("Your current layout")} onSelect={() => pick(null)} />
         {DESIGNS.map((d) => (
           <DesignOption
             key={d.slug}
@@ -130,7 +134,8 @@ export default function CardDesignEditor({
       {design && resolved ? (
         <>
           <p className="font-sans text-xs leading-relaxed text-ink-dim">
-            {t(design.description)} {t("It appears as a hero above your profile.")}
+            {t(design.description)}{" "}
+            {t("Your whole portfolio is rebuilt around it, using the name, role, photo, accent color and links you already entered.")}
           </p>
           {supported === false && design.needs ? (
             <p role="status" className="border-s-2 border-[#f87171] ps-3 font-sans text-xs text-ink-dim">
@@ -215,17 +220,14 @@ export default function CardDesignEditor({
                       </span>
                     </button>
                     <div id={panelId} hidden={!open} className="flex flex-col gap-5 pb-5">
-                      {group.controls.map((control) => {
-                        const linked = control.key in design.identity && !(control.key in overrides);
-                        return (
-                          <ControlField
-                            key={control.key}
-                            control={linked ? { ...control, hint: "Follows your profile until you change it." } : control}
-                            value={resolved[control.key]}
-                            onChange={(next) => setProp(control.key, next)}
-                          />
-                        );
-                      })}
+                      {group.controls.map((control) => (
+                        <ControlField
+                          key={control.key}
+                          control={control}
+                          value={resolved[control.key]}
+                          onChange={(next) => setProp(control.key, next)}
+                        />
+                      ))}
                     </div>
                   </div>
                 );

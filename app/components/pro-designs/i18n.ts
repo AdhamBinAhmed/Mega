@@ -1,6 +1,6 @@
 import { registerTranslations } from "@/app/lib/i18n";
 
-// Arabic for the dashboard "Card design" feature. Keys are the English strings used in
+// Arabic for the dashboard "Portfolio design" feature. Keys are the English strings used in
 // schemas.ts and the editor; anything missing falls back to English.
 registerTranslations("ar", {
   // Designs
@@ -26,14 +26,30 @@ registerTranslations("ar", {
   Advanced: "متقدّم",
 
   // Dashboard section
-  "Card design": "تصميم البطاقة",
-  "A 3D or holographic card at the top of your portfolio": "بطاقة ثلاثية الأبعاد أو هولوغرافية أعلى معرض أعمالك",
-  None: "بدون",
-  "Just the profile": "الملف الشخصي فقط",
-  "It appears as a hero above your profile.": "تظهر كواجهة رئيسية فوق ملفك الشخصي.",
+  "Portfolio design": "تصميم معرض الأعمال",
+  "Turn your whole portfolio into a 3D or holographic design": "حوّل معرض أعمالك بالكامل إلى تصميم ثلاثي الأبعاد أو هولوغرافي",
+  Classic: "كلاسيكي",
+  "Your current layout": "تصميمك الحالي",
+  "Your whole portfolio is rebuilt around it, using the name, role, photo, accent color and links you already entered.":
+    "يُعاد بناء معرض أعمالك بالكامل حوله، باستخدام الاسم والدور والصورة واللون والروابط التي أدخلتها بالفعل.",
+  // Portfolio page
+  Connect: "تواصل",
+  connect: "تواصل",
+  "/ portfolio": "/ معرض الأعمال",
+  "/ access pass": "/ تصريح دخول",
+  "/ id verified": "/ هوية موثّقة",
+  "Email me": "راسلني",
+  "Get in touch": "تواصل معي",
+  "See my links": "روابطي",
+  "place to find me": "مكان تجدني فيه",
+  "places to find me": "أماكن تجدني فيها",
+  "drag the badge": "اسحب البطاقة",
+  "Find me around the web.": "تجدني على الإنترنت.",
+  "Say hi to": "قل مرحبًا لـ",
+  "No links added yet.": "لم تُضف روابط بعد.",
+  "Powered by": "بدعم من",
   "This browser has WebGL turned off, so the preview can't render it. Visitors with WebGL will still see it.":
     "WebGL معطّل في هذا المتصفّح، لذا لا يمكن عرض المعاينة. سيراها الزوار الذين يدعم متصفّحهم WebGL.",
-  "Follows your profile until you change it.": "يتبع ملفك الشخصي حتى تغيّره.",
   "Uploading…": "جارٍ الرفع…",
   "That file is too large (20 MB max).": "الملف كبير جدًا (الحد الأقصى 20 ميجابايت).",
   "The upload failed. Try again.": "فشل الرفع. حاول مرة أخرى.",

@@ -35,7 +35,7 @@ import { useRouter } from "next/navigation";
 import PremiumProfileCard from "../components/PremiumProfileCard";
 import ProProfile from "../components/ProProfile";
 import CardDesignEditor from "../components/pro-designs/CardDesignEditor";
-import CardDesignHero, { CardSessionContext } from "../components/pro-designs/CardDesignHero";
+import DesignPortfolio, { CardSessionContext } from "../components/pro-designs/DesignPortfolio";
 import { normalizeStored, type StoredCardDesign } from "../lib/pro-designs/config";
 import type { Config } from "../lib/pro-designs/schemas";
 import { useLang } from "../lib/i18n";
@@ -576,7 +576,8 @@ export default function DashboardPage() {
               type="button"
               className={`pro-toggle-btn ${formData.proDesign ? "is-on" : ""}`}
               data-cursor="build"
-              onClick={() => setFormData((f) => ({ ...f, proDesign: !f.proDesign }))}
+              // Pro Design and a portfolio design are alternative layouts.
+              onClick={() => setFormData((f) => ({ ...f, proDesign: !f.proDesign, cardDesign: f.proDesign ? f.cardDesign : null }))}
             >
               {formData.proDesign ? t("✓ Enabled — Turn Off") : t("Enable Pro Design")}
             </button>
@@ -775,7 +776,7 @@ export default function DashboardPage() {
                 </button>
                 <CollapseBody open={openSections["04"]}>
 
-                <div className="grid-2-col" style={formData.proDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
+                <div className="grid-2-col" style={formData.proDesign || formData.cardDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
                   <div className="form-group">
                     <label className="label">{t("Background Style")}</label>
                     <select className="select" name="backgroundStyle" value={formData.backgroundStyle} onChange={handleChange}>
@@ -877,7 +878,7 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <div className="effects-grid" style={formData.proDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
+                <div className="effects-grid" style={formData.proDesign || formData.cardDesign ? { opacity: 0.4, pointerEvents: "none" } : undefined}>
                 <div className="toggle-row">
                   <input
                     type="checkbox"
@@ -1134,15 +1135,15 @@ export default function DashboardPage() {
                 <button type="button" className="form-section-head" onClick={() => toggleSection("06")}>
                   <span className="form-section-num">06</span>
                   <div>
-                    <div className="form-section-title">{t("Card design")}</div>
-                    <div className="form-section-desc">{t("A 3D or holographic card at the top of your portfolio")}</div>
+                    <div className="form-section-title">{t("Portfolio design")}</div>
+                    <div className="form-section-desc">{t("Turn your whole portfolio into a 3D or holographic design")}</div>
                   </div>
                   <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
                 </button>
                 <CollapseBody open={openSections["06"]}>
                   <CardDesignEditor
                     value={formData.cardDesign}
-                    onChange={(next) => setFormData((f) => ({ ...f, cardDesign: next }))}
+                    onChange={(next) => setFormData((f) => ({ ...f, cardDesign: next, proDesign: next ? false : f.proDesign }))}
                     identity={cardIdentity}
                     session={cardSession}
                     onSessionChange={setCardSession}
@@ -1168,9 +1169,9 @@ export default function DashboardPage() {
                       <span className="preview-mode-pill">
                         <span
                           className="preview-mode-swatch"
-                          style={{ background: formData.proDesign ? "var(--volt)" : activeAccent.swatch }}
+                          style={{ background: formData.proDesign || formData.cardDesign ? "var(--volt)" : activeAccent.swatch }}
                         />
-                        <span>{formData.proDesign ? t("Pro Design") : activeAccent.label}</span>
+                        <span>{formData.cardDesign ? t("Portfolio design") : formData.proDesign ? t("Pro Design") : activeAccent.label}</span>
                       </span>
                     </div>
 
@@ -1224,14 +1225,18 @@ export default function DashboardPage() {
                         <FiArrowUpRight aria-hidden="true" size={14} className="rtl:-scale-x-100" />
                       </a>
                     ) : (
-                      <span className="browser-mode-tag">{formData.proDesign ? "PRO" : "CARD"}</span>
+                      <span className="browser-mode-tag">{formData.cardDesign ? "DESIGN" : formData.proDesign ? "PRO" : "CARD"}</span>
                     )}
                   </div>
 
                   <div className={`preview-stage preview-stage--${previewDevice}`}>
                     <CardSessionContext.Provider value={cardSessionValue}>
                     <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
-                      {formData.proDesign ? (
+                      {formData.cardDesign ? (
+                        <div className="preview-pro-wrap">
+                          <DesignPortfolio profile={deferredPreviewProfile} preview />
+                        </div>
+                      ) : formData.proDesign ? (
                         deferredPreviewProfile.name ? (
                           <div className="preview-pro-wrap">
                             <ProProfile profile={deferredPreviewProfile} preview />
@@ -1276,14 +1281,7 @@ export default function DashboardPage() {
                             }} />
                           )}
                           {deferredPreviewProfile.name ? (
-                            <>
-                              <CardDesignHero
-                                compact
-                                cardDesign={deferredPreviewProfile.cardDesign}
-                                identity={cardIdentity}
-                              />
-                              <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
-                            </>
+                            <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
                           ) : (
                             <div className="preview-empty">
                               <div className="preview-empty-card">

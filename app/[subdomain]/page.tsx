@@ -6,8 +6,8 @@ import Image from "next/image";
 import PremiumProfileCard from "../components/PremiumProfileCard";
 import ProProfile from "../components/ProProfile";
 import { safeBgUrl } from "../lib/sanitizeUrl";
-import CardDesignHero from "../components/pro-designs/CardDesignHero";
-import { contactHrefFor, normalizeStored } from "../lib/pro-designs/config";
+import DesignPortfolio from "../components/pro-designs/DesignPortfolio";
+import { normalizeStored } from "../lib/pro-designs/config";
 import "./subdomain-bg.css";
 
 export default async function SubdomainProfilePage({ params }: { params: { subdomain: string } }) {
@@ -26,7 +26,12 @@ export default async function SubdomainProfilePage({ params }: { params: { subdo
   // Validate the card design on the server too: it is user-written data and
   // must be plain JSON before it crosses into a client component.
   const profile = { ...raw, subdomain, cardDesign: normalizeStored(raw.cardDesign) };
-  const cardIdentity = { name: raw.name, role: raw.role, subdomain, photoUrl: raw.photoUrl };
+
+  // Portfolio design (Profile Card / Lanyard / Reflective Card): full takeover
+  // built from the same profile info, styled by the saved design config.
+  if (profile.cardDesign) {
+    return <DesignPortfolio profile={profile} />;
+  }
 
   // Pro Design: full takeover with the cinematic portfolio layout.
   if (profile.proDesign) {
@@ -71,17 +76,8 @@ export default async function SubdomainProfilePage({ params }: { params: { subdo
         }} />
       )}
 
-      {/* Card design chosen in the dashboard (renders nothing when unset) */}
-      <CardDesignHero
-        cardDesign={profile.cardDesign}
-        identity={cardIdentity}
-        contactHref={contactHrefFor(raw.gmail, "#profile")}
-      />
-
       {/* Premium UI Component */}
-      <div id="profile" className="scroll-mt-8">
-        <PremiumProfileCard profile={profile} bgStyle={bgStyle} />
-      </div>
+      <PremiumProfileCard profile={profile} bgStyle={bgStyle} />
 
       {/* Footer */}
       <div className="fixed bottom-8 left-0 right-0 text-center font-mono text-[0.65rem] text-gray-500 tracking-[0.1em] z-10">
