@@ -27,7 +27,7 @@ import {
   FiWind,
   FiZap,
 } from "react-icons/fi";
-import { collection, doc, getDoc, query, where, getDocs } from "firebase/firestore";
+import { collection, doc, getDoc, query, where, getDocs, deleteField } from "firebase/firestore";
 // Firebase storage imports removed for Cloudinary
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { db, auth } from "../../lib/firebase";
@@ -377,8 +377,10 @@ export default function DashboardPage() {
         starfield: formData.starfield,
         gmail: formData.gmail.trim(),
         customLinks: normalizedCustomLinks,
-        // Validated again on every read (readStored), since rules allow any shape.
-        cardDesign: normalizeStored(formData.cardDesign),
+        // Validated again on every read (readStored) and by cardDesignOk() in
+        // firestore.rules. With no design the key is removed rather than set to
+        // null, so classic/Pro saves never depend on the cardDesign rule.
+        cardDesign: normalizeStored(formData.cardDesign) ?? deleteField(),
         updatedAt: new Date().toISOString(),
       }, { merge: true });
 

@@ -1,10 +1,11 @@
 rules_version = '2';
 
-// Ownership- and quota-enforced rules for Mega (megadevs.site).
+// Ownership-, quota- and schema-enforced rules for Mega (megadevs.site).
 //
 // Public pages are server-rendered from these docs with the *client* SDK and
 // no auth context, so reads must stay public. Writes are locked to the
-// authenticated owner AND are rate-limited to 10 saves per account per 5h.
+// authenticated owner, rate-limited to 10 saves per account per 5h, AND
+// constrained to a known field set with per-field size caps.
 //
 // The 5h/10-write cap is enforced by pairing every content write with a
 // counter increment at rateLimits/{uid} IN THE SAME BATCH:
@@ -13,6 +14,12 @@ rules_version = '2';
 //     advance at most 10 times per 5h;
 //   * each profile/site write requires (via getAfter) that the counter was
 //     bumped in this same commit, so content writes inherit that cap.
+//
+// Schema validation exists because these docs render on PUBLIC pages. Without
+// field caps an authenticated user could store megabytes of text, or arbitrary
+// extra keys, in a world-readable doc. The slug allow-list and reserved-name
+// denial are ALSO enforced client-side (app/lib/reserved.ts), but client checks
+// are advisory only — the SDK can be driven directly, so they are repeated here.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -47,6 +54,45 @@ service cloud.firestore {
         && ( !exists(path) || after.updatedAt != get(path).data.updatedAt );
     }
 
+    // ---- Schema helpers -------------------------------------------------
+    // Fields are optional (the app writes with merge:true), so call sites pass
+    // `data.get('field', <benign default>)` and an absent key passes its check.
+    // A present-but-wrong-typed value (e.g. a string where a bool belongs)
+    // still fails, as does an over-long string or an over-long list.
+    function strOk(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    function boolOk(v) {
+      return v is bool;
+    }
+
+    function listOk(v, max) {
+      return v is list && v.size() <= max;
+    }
+
+    function intOk(v) {
+      return v is int;
+    }
+
+    // A claimable subdomain / site slug: lowercase DNS label, <=63 chars.
+    // Mirrors cleanSlug() in app/lib/reserved.ts.
+    function validSlug(s) {
+      return s.matches('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$');
+    }
+
+    // Names that collide with real app routes or infrastructure hostnames.
+    // Mirrors RESERVED_SLUGS in app/lib/reserved.ts. Registering one of these
+    // would shadow a real route and enable convincing phishing.
+    function notReserved(s) {
+      return !(s in [
+        'dashboard', 'builder', 'login', 'works', 'history', 'palestine',
+        'site', 'www', 'api', 'admin', 'mega', 'megadevs', 'app', 'assets',
+        'static', 'public', '_next', 'next', 'robots', 'sitemap', 'favicon',
+        'mail', 'ftp', 'cdn'
+      ]);
+    }
+
     match /rateLimits/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow delete: if false;
@@ -75,16 +121,174 @@ service cloud.firestore {
     }
 
     match /profiles/{subdomain} {
+      // Portfolio design (Profile Card / Lanyard / Reflective Card), generated
+      // from app/lib/pro-designs/schemas.ts. null = classic layout. Only the
+      // props the owner changed are stored; each is type-checked and capped.
+      // The webcam toggle is preview-only and never allowed here.
+      function cardDesignOk(v) {
+        return v == null || (
+          v is map
+          && v.keys().hasOnly(['slug', 'config'])
+          && v.slug in ['profile-card', 'lanyard', 'reflective-card']
+          && v.config is map
+          && cardConfigOk(v.config)
+        );
+      }
+
+      function cardConfigOk(c) {
+        return c.keys().hasOnly([
+          'name', 'title', 'handle', 'status', 'contactText', 'showUserInfo',
+          'theme', 'backdropColor', 'statusColor', 'radius', 'holo', 'glare',
+          'enableTilt', 'tiltStrength', 'parallax', 'intro', 'avatarUrl', 'iconUrl',
+          'miniAvatarUrl', 'enableMobileTilt', 'mobileTiltSensitivity', 'cardColor', 'orientation', 'finish',
+          'cornerRadius', 'size', 'anchor', 'strapLength', 'strapColor', 'strapWidth',
+          'metal', 'gravity', 'damping', 'elasticity', 'breeze', 'interactive',
+          'frontImage', 'backImage', 'imageFit', 'strapImage', 'role', 'badge',
+          'idLabel', 'idValue', 'tint', 'width', 'height', 'metalness',
+          'roughness', 'blurStrength', 'grayscale', 'warp', 'warpScale', 'shine',
+          'bevel', 'videoSrc'
+        ])
+          && (c.get('name', null) == null || strOk(c.get('name', null), 120))
+          && (c.get('title', null) == null || strOk(c.get('title', null), 120))
+          && (c.get('handle', null) == null || strOk(c.get('handle', null), 120))
+          && (c.get('status', null) == null || strOk(c.get('status', null), 120))
+          && (c.get('contactText', null) == null || strOk(c.get('contactText', null), 120))
+          && (c.get('showUserInfo', null) == null || c.get('showUserInfo', null) is bool)
+          && (c.get('theme', null) == null || strOk(c.get('theme', null), 20))
+          && (c.get('backdropColor', null) == null || strOk(c.get('backdropColor', null), 7))
+          && (c.get('statusColor', null) == null || strOk(c.get('statusColor', null), 7))
+          && (c.get('radius', null) == null || c.get('radius', null) is number)
+          && (c.get('holo', null) == null || c.get('holo', null) is number)
+          && (c.get('glare', null) == null || c.get('glare', null) is number)
+          && (c.get('enableTilt', null) == null || c.get('enableTilt', null) is bool)
+          && (c.get('tiltStrength', null) == null || c.get('tiltStrength', null) is number)
+          && (c.get('parallax', null) == null || c.get('parallax', null) is number)
+          && (c.get('intro', null) == null || c.get('intro', null) is bool)
+          && (c.get('avatarUrl', null) == null || strOk(c.get('avatarUrl', null), 2048))
+          && (c.get('iconUrl', null) == null || strOk(c.get('iconUrl', null), 2048))
+          && (c.get('miniAvatarUrl', null) == null || strOk(c.get('miniAvatarUrl', null), 2048))
+          && (c.get('enableMobileTilt', null) == null || c.get('enableMobileTilt', null) is bool)
+          && (c.get('mobileTiltSensitivity', null) == null || c.get('mobileTiltSensitivity', null) is number)
+          && (c.get('cardColor', null) == null || strOk(c.get('cardColor', null), 7))
+          && (c.get('orientation', null) == null || strOk(c.get('orientation', null), 20))
+          && (c.get('finish', null) == null || strOk(c.get('finish', null), 20))
+          && (c.get('cornerRadius', null) == null || c.get('cornerRadius', null) is number)
+          && (c.get('size', null) == null || c.get('size', null) is number)
+          && (c.get('anchor', null) == null || strOk(c.get('anchor', null), 20))
+          && (c.get('strapLength', null) == null || c.get('strapLength', null) is number)
+          && (c.get('strapColor', null) == null || strOk(c.get('strapColor', null), 7))
+          && (c.get('strapWidth', null) == null || c.get('strapWidth', null) is number)
+          && (c.get('metal', null) == null || strOk(c.get('metal', null), 20))
+          && (c.get('gravity', null) == null || c.get('gravity', null) is number)
+          && (c.get('damping', null) == null || c.get('damping', null) is number)
+          && (c.get('elasticity', null) == null || c.get('elasticity', null) is number)
+          && (c.get('breeze', null) == null || c.get('breeze', null) is number)
+          && (c.get('interactive', null) == null || c.get('interactive', null) is bool)
+          && (c.get('frontImage', null) == null || strOk(c.get('frontImage', null), 2048))
+          && (c.get('backImage', null) == null || strOk(c.get('backImage', null), 2048))
+          && (c.get('imageFit', null) == null || strOk(c.get('imageFit', null), 20))
+          && (c.get('strapImage', null) == null || strOk(c.get('strapImage', null), 2048))
+          && (c.get('role', null) == null || strOk(c.get('role', null), 120))
+          && (c.get('badge', null) == null || strOk(c.get('badge', null), 120))
+          && (c.get('idLabel', null) == null || strOk(c.get('idLabel', null), 120))
+          && (c.get('idValue', null) == null || strOk(c.get('idValue', null), 120))
+          && (c.get('tint', null) == null || strOk(c.get('tint', null), 7))
+          && (c.get('width', null) == null || c.get('width', null) is number || strOk(c.get('width', null), 8))
+          && (c.get('height', null) == null || c.get('height', null) is number || strOk(c.get('height', null), 8))
+          && (c.get('metalness', null) == null || c.get('metalness', null) is number)
+          && (c.get('roughness', null) == null || c.get('roughness', null) is number)
+          && (c.get('blurStrength', null) == null || c.get('blurStrength', null) is number)
+          && (c.get('grayscale', null) == null || c.get('grayscale', null) is number)
+          && (c.get('warp', null) == null || c.get('warp', null) is number)
+          && (c.get('warpScale', null) == null || c.get('warpScale', null) is number)
+          && (c.get('shine', null) == null || c.get('shine', null) is number)
+          && (c.get('bevel', null) == null || c.get('bevel', null) is number)
+          && (c.get('videoSrc', null) == null || strOk(c.get('videoSrc', null), 2048));
+      }
+
+      // Every key the dashboard writes (app/dashboard/page.tsx). Anything
+      // outside this set is rejected rather than silently stored.
+      function profileShapeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+          'uid', 'name', 'role', 'photoUrl', 'customBgUrl', 'telegram',
+          'github', 'phone', 'instagram', 'facebook', 'whatsapp', 'gmail',
+          'backgroundStyle', 'themeColor', 'customLinks', 'updatedAt',
+          'proDesign', 'glassyEffect', 'cursorSpotlight', 'tiltEffect',
+          'particlesEffect', 'gradientBorder', 'holographicFoil',
+          'cyberGlitch', 'levitationFloat', 'neonPulse', 'sonarPulse',
+          'scanlineEffect', 'shineSweep', 'borderBeam', 'starfield',
+          'cardDesign'
+        ])
+          // Short free-text / handle fields.
+          && strOk(d.get('name', ''), 120)
+          && strOk(d.get('role', ''), 200)
+          && strOk(d.get('telegram', ''), 200)
+          && strOk(d.get('github', ''), 200)
+          && strOk(d.get('phone', ''), 40)
+          && strOk(d.get('instagram', ''), 200)
+          && strOk(d.get('facebook', ''), 200)
+          && strOk(d.get('whatsapp', ''), 40)
+          && strOk(d.get('gmail', ''), 254)
+          && strOk(d.get('backgroundStyle', ''), 40)
+          && strOk(d.get('themeColor', ''), 40)
+          && strOk(d.get('updatedAt', ''), 40)
+          // URLs (hosted image links can be long, but not unbounded).
+          && strOk(d.get('photoUrl', ''), 2000)
+          && strOk(d.get('customBgUrl', ''), 2000)
+          // Link list: bounded count; each entry's href is scheme-sanitized at
+          // render time by app/lib/sanitizeUrl.ts.
+          && listOk(d.get('customLinks', []), 20)
+          // Cosmetic toggles must be real booleans.
+          && boolOk(d.get('proDesign', false)) && boolOk(d.get('glassyEffect', false))
+          && boolOk(d.get('cursorSpotlight', false)) && boolOk(d.get('tiltEffect', false))
+          && boolOk(d.get('particlesEffect', false)) && boolOk(d.get('gradientBorder', false))
+          && boolOk(d.get('holographicFoil', false)) && boolOk(d.get('cyberGlitch', false))
+          && boolOk(d.get('levitationFloat', false)) && boolOk(d.get('neonPulse', false))
+          && boolOk(d.get('sonarPulse', false)) && boolOk(d.get('scanlineEffect', false))
+          && boolOk(d.get('shineSweep', false)) && boolOk(d.get('borderBeam', false))
+          && boolOk(d.get('starfield', false))
+          // Portfolio design: null (classic) or a validated { slug, config }.
+          && cardDesignOk(d.get('cardDesign', null));
+      }
+
       allow read: if true;
-      allow create: if claimsSelf() && quotaBumpedThisWrite();
-      allow update: if isOwner() && claimsSelf() && quotaBumpedThisWrite();
+      allow create: if claimsSelf() && quotaBumpedThisWrite()
+        && validSlug(subdomain) && notReserved(subdomain)
+        && profileShapeOk();
+      allow update: if isOwner() && claimsSelf() && quotaBumpedThisWrite()
+        && profileShapeOk();
       allow delete: if isOwner();
     }
 
     match /sites/{slug} {
+      // Keys the builder writes (app/builder/page.tsx), plus the legacy
+      // single-page fields that pagesFromDoc() in app/lib/builderTypes.ts
+      // still reads for back-compat on older docs.
+      function siteShapeOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+          'uid', 'slug', 'title', 'pages', 'updatedAt',
+          'bgColor', 'bgStyle', 'bgImageUrl', 'canvasHeight', 'elements'
+        ])
+          && strOk(d.get('slug', ''), 63)
+          && strOk(d.get('title', ''), 200)
+          && strOk(d.get('updatedAt', ''), 40)
+          && listOk(d.get('pages', []), 20)
+          // Legacy single-page shape.
+          && strOk(d.get('bgColor', ''), 40)
+          && strOk(d.get('bgStyle', ''), 40)
+          && strOk(d.get('bgImageUrl', ''), 2000)
+          && intOk(d.get('canvasHeight', 0))
+          && listOk(d.get('elements', []), 300);
+      }
+
       allow read: if true;
-      allow create: if claimsSelf() && quotaBumpedThisWrite();
-      allow update: if isOwner() && claimsSelf() && quotaBumpedThisWrite();
+      allow create: if claimsSelf() && quotaBumpedThisWrite()
+        && validSlug(slug) && notReserved(slug)
+        && siteShapeOk();
+      allow update: if isOwner() && claimsSelf() && quotaBumpedThisWrite()
+        && siteShapeOk();
       allow delete: if isOwner();
     }
 
