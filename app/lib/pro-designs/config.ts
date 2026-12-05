@@ -162,3 +162,15 @@ export function mountKey(design: DesignDef, config: Config): string {
     .map((c) => `${c.key}=${String(config[c.key])}`)
     .join("|");
 }
+
+/** Untrusted Firestore value → clean stored shape (or null for "no design"). */
+export function normalizeStored(raw: unknown): StoredCardDesign | null {
+  const parsed = readStored(raw);
+  return parsed ? toStored(parsed.design, parsed.overrides) : null;
+}
+
+/** The ProfileCard contact button: email the owner when possible, else jump to their links. */
+export function contactHrefFor(gmail: unknown, fallbackAnchor: string): string {
+  const email = typeof gmail === "string" ? gmail.trim() : "";
+  return /^[^\s@<>"'()]+@[^\s@<>"'()]+\.[a-z]{2,}$/i.test(email) ? `mailto:${email}` : fallbackAnchor;
+}

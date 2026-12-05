@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useDeferredValue } from "react";
+import { useState, useEffect, useDeferredValue, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import {
@@ -34,6 +34,10 @@ import { db, auth } from "../../lib/firebase";
 import { useRouter } from "next/navigation";
 import PremiumProfileCard from "../components/PremiumProfileCard";
 import ProProfile from "../components/ProProfile";
+import CardDesignEditor from "../components/pro-designs/CardDesignEditor";
+import CardDesignHero, { CardSessionContext } from "../components/pro-designs/CardDesignHero";
+import { normalizeStored, type StoredCardDesign } from "../lib/pro-designs/config";
+import type { Config } from "../lib/pro-designs/schemas";
 import { useLang } from "../lib/i18n";
 import { cleanSlug, isReservedSlug } from "../lib/reserved";
 import { addQuotaWrite, newBatch } from "../lib/rateLimit";
@@ -110,6 +114,7 @@ export default function DashboardPage() {
     borderBeam: false,
     starfield: false,
     customLinks: [] as { id: string, title: string, url: string }[],
+    cardDesign: null as StoredCardDesign | null,
   });
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -124,8 +129,12 @@ export default function DashboardPage() {
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "phone">("desktop");
   const [previewKey, setPreviewKey] = useState(0);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    "01": true, "02": false, "03": false, "04": false, "05": false,
+    "01": true, "02": false, "03": false, "04": false, "05": false, "06": false,
   });
+  // Card design: session-only props (webcam) and the "Replay intro" counter
+  // live here and are never saved.
+  const [cardSession, setCardSession] = useState<Config>({});
+  const [cardReplay, setCardReplay] = useState(0);
   const toggleSection = (n: string) =>
     setOpenSections((s) => ({ ...s, [n]: !s[n] }));
 
@@ -174,6 +183,7 @@ export default function DashboardPage() {
             borderBeam: data.borderBeam || false,
             starfield: data.starfield || false,
             customLinks: data.customLinks || [],
+            cardDesign: normalizeStored(data.cardDesign),
           });
           if (data.photoUrl) setImagePreview(data.photoUrl);
           if (data.customBgUrl) setBgImagePreview(data.customBgUrl);
@@ -367,6 +377,8 @@ export default function DashboardPage() {
         starfield: formData.starfield,
         gmail: formData.gmail.trim(),
         customLinks: normalizedCustomLinks,
+        // Validated again on every read (readStored), since rules allow any shape.
+        cardDesign: normalizeStored(formData.cardDesign),
         updatedAt: new Date().toISOString(),
       }, { merge: true });
 
@@ -451,6 +463,42 @@ export default function DashboardPage() {
   // preserving hook order during the initial authentication loading state.
   const previewProfile = { ...formData, photoUrl: imagePreview || formData.photoUrl };
   const deferredPreviewProfile = useDeferredValue(previewProfile);
+  const cardIdentity = useMemo(
+    () => ({
+      name: deferredPreviewProfile.name,
+      role: deferredPreviewProfile.role,
+      subdomain: deferredPreviewProfile.subdomain,
+      photoUrl: deferredPreviewProfile.photoUrl,
+    }),
+    [deferredPreviewProfile.name, deferredPreviewProfile.role, deferredPreviewProfile.subdomain, deferredPreviewProfile.photoUrl]
+  );
+  const onCardWebcamError = useCallback(
+    (err: Error) => {
+      setCardSession((prev) => ({ ...prev, webcam: false }));
+      setError(`Camera unavailable${err?.message ? `: ${err.message}` : ""}`);
+    },
+    []
+  );
+  const cardSessionValue = useMemo(
+    () => ({ session: cardSession, replay: cardReplay, onWebcamError: onCardWebcamError }),
+    [cardSession, cardReplay, onCardWebcamError]
+  );
+  // Card design media goes to Cloudinary like the profile photo, so the saved
+  // config holds a permanent https URL (never a tab-local blob: URL).
+  const uploadCardMedia = useCallback(async (file: File, kind: "image" | "video") => {
+    const uploadData = new FormData();
+    uploadData.append("file", file);
+    uploadData.append("upload_preset", process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "my_preset");
+    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "my_cloud_name";
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${kind}/upload`, {
+      method: "POST",
+      body: uploadData,
+    });
+    if (!res.ok) throw new Error("Upload failed");
+    const data = await res.json();
+    if (typeof data.secure_url !== "string") throw new Error("Upload failed");
+    return data.secure_url as string;
+  }, []);
 
   if (loadingAuth) {
     return <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#050507", color: "white", fontFamily: "monospace" }}>{t("Loading Secure Dashboard...")}</div>;
@@ -1081,6 +1129,28 @@ export default function DashboardPage() {
                 </button>
                 </CollapseBody>
               </div>
+
+              <div className={`form-section glass-card ${openSections["06"] ? "open" : ""}`}>
+                <button type="button" className="form-section-head" onClick={() => toggleSection("06")}>
+                  <span className="form-section-num">06</span>
+                  <div>
+                    <div className="form-section-title">{t("Card design")}</div>
+                    <div className="form-section-desc">{t("A 3D or holographic card at the top of your portfolio")}</div>
+                  </div>
+                  <FiChevronDown aria-hidden="true" className="form-section-chevron" size={18} />
+                </button>
+                <CollapseBody open={openSections["06"]}>
+                  <CardDesignEditor
+                    value={formData.cardDesign}
+                    onChange={(next) => setFormData((f) => ({ ...f, cardDesign: next }))}
+                    identity={cardIdentity}
+                    session={cardSession}
+                    onSessionChange={setCardSession}
+                    onReplay={() => setCardReplay((n) => n + 1)}
+                    uploader={uploadCardMedia}
+                  />
+                </CollapseBody>
+              </div>
             </form>
 
             {/* ── LIVE PREVIEW ── */}
@@ -1159,6 +1229,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className={`preview-stage preview-stage--${previewDevice}`}>
+                    <CardSessionContext.Provider value={cardSessionValue}>
                     <div className={`preview-frame preview-frame--${previewDevice}`} data-theme="dark" key={previewKey}>
                       {formData.proDesign ? (
                         deferredPreviewProfile.name ? (
@@ -1205,7 +1276,14 @@ export default function DashboardPage() {
                             }} />
                           )}
                           {deferredPreviewProfile.name ? (
-                            <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
+                            <>
+                              <CardDesignHero
+                                compact
+                                cardDesign={deferredPreviewProfile.cardDesign}
+                                identity={cardIdentity}
+                              />
+                              <PremiumProfileCard profile={deferredPreviewProfile} bgStyle={formData.backgroundStyle} />
+                            </>
                           ) : (
                             <div className="preview-empty">
                               <div className="preview-empty-card">
@@ -1222,6 +1300,7 @@ export default function DashboardPage() {
                         </>
                       )}
                     </div>
+                    </CardSessionContext.Provider>
                   </div>
                 </div>
               </div>

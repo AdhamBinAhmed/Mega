@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useSyncExternalStore, type CSSProperties } from "react";
+import { useSyncExternalStore } from "react";
 import { useLang } from "@/app/lib/i18n";
 import type { Config, DesignDef, DesignSlug } from "@/app/lib/pro-designs/schemas";
 
@@ -119,12 +119,3 @@ export function DesignRenderer({ design, config, onContactClick, onWebcamError }
       return <ReflectiveCard {...c} onWebcamError={onWebcamError} />;
   }
 }
-
-export const STAGE_BACKGROUNDS: Record<"dark" | "light" | "brand", CSSProperties> = {
-  dark: { background: "#0b0b0d" },
-  light: { background: "#ececea" },
-  brand: {
-    background:
-      "radial-gradient(120% 80% at 85% 0%, rgba(239,68,68,0.45) 0%, rgba(239,68,68,0) 55%), radial-gradient(90% 70% at 0% 100%, rgba(239,68,68,0.18) 0%, rgba(239,68,68,0) 60%), #0b0b0d",
-  },
-};

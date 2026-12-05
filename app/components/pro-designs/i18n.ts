@@ -1,16 +1,9 @@
 import { registerTranslations } from "@/app/lib/i18n";
 
-// Arabic for the Pro Designs section. Keys are the English strings used in
+// Arabic for the dashboard "Card design" feature. Keys are the English strings used in
 // schemas.ts and the editor; anything missing falls back to English.
 registerTranslations("ar", {
-  // Section / routes
-  "Pro Designs": "تصاميم احترافية",
-  "Open the editor": "افتح المحرّر",
-  "See all designs": "كل التصاميم",
-  "Interactive cards you can customize live, then copy as code or share as a link.":
-    "بطاقات تفاعلية تخصّصها مباشرة، ثم تنسخها كودًا أو تشاركها كرابط.",
-  "Components from React Bits by David Haz (MIT + Commons Clause).":
-    "المكوّنات من React Bits لـ David Haz (رخصة MIT مع بند Commons Clause).",
+  // Designs
   "Profile Card": "بطاقة الملف الشخصي",
   "Holographic tilt card": "بطاقة هولوغرافية مائلة",
   "A glass profile card with a holographic foil that catches the light as it tilts toward the cursor.":
@@ -23,7 +16,6 @@ registerTranslations("ar", {
   "Brushed-metal ID card": "بطاقة هوية من المعدن المصقول",
   "A WebGL2 metal ID card that reflects a video, or your camera, with a light band that sweeps as it tilts.":
     "بطاقة هوية معدنية بتقنية WebGL2 تعكس فيديو أو كاميرتك، مع شريط ضوء يتحرّك مع الميل.",
-  "Live preview": "معاينة حيّة",
 
   // Groups
   Content: "المحتوى",
@@ -33,50 +25,26 @@ registerTranslations("ar", {
   Media: "الوسائط",
   Advanced: "متقدّم",
 
+  // Dashboard section
+  "Card design": "تصميم البطاقة",
+  "A 3D or holographic card at the top of your portfolio": "بطاقة ثلاثية الأبعاد أو هولوغرافية أعلى معرض أعمالك",
+  None: "بدون",
+  "Just the profile": "الملف الشخصي فقط",
+  "It appears as a hero above your profile.": "تظهر كواجهة رئيسية فوق ملفك الشخصي.",
+  "This browser has WebGL turned off, so the preview can't render it. Visitors with WebGL will still see it.":
+    "WebGL معطّل في هذا المتصفّح، لذا لا يمكن عرض المعاينة. سيراها الزوار الذين يدعم متصفّحهم WebGL.",
+  "Follows your profile until you change it.": "يتبع ملفك الشخصي حتى تغيّره.",
+  "Uploading…": "جارٍ الرفع…",
+  "That file is too large (20 MB max).": "الملف كبير جدًا (الحد الأقصى 20 ميجابايت).",
+  "The upload failed. Try again.": "فشل الرفع. حاول مرة أخرى.",
   // Tools
-  Controls: "عناصر التحكّم",
-  "Design controls": "عناصر التحكّم في التصميم",
-  "Resize controls panel": "تغيير حجم لوحة التحكّم",
   Reset: "إعادة الضبط",
   "Confirm reset?": "تأكيد إعادة الضبط؟",
-  "Reset to defaults": "تمت إعادة الضبط",
   Presets: "القوالب",
   "Apply a preset…": "طبّق قالبًا…",
-  "Preset applied": "تم تطبيق القالب",
   "Replay intro": "أعد المقدّمة",
-  "Copy code": "انسخ الكود",
-  "Code copied": "تم نسخ الكود",
-  "Could not copy the code": "تعذّر نسخ الكود",
-  "Share link": "شارك الرابط",
-  "Link copied": "تم نسخ الرابط",
-  "Link copied — uploaded files are not included": "تم نسخ الرابط — الملفات المرفوعة غير مضمّنة",
-  "Could not copy the link": "تعذّر نسخ الرابط",
-  "Export JSON": "تصدير JSON",
-  "Import JSON": "استيراد JSON",
-  "Config exported": "تم تصدير الإعدادات",
-  "Exported — uploaded files are not included": "تم التصدير — الملفات المرفوعة غير مضمّنة",
-  "Config imported": "تم استيراد الإعدادات",
-  "That file is too large.": "الملف كبير جدًا.",
-  "That file is not valid JSON.": "الملف ليس JSON صالحًا.",
-  "That file is not a Pro Designs config.": "الملف ليس إعدادات تصاميم احترافية.",
-  "That config is for a different design.": "هذه الإعدادات لتصميم آخر.",
-  "View code": "اعرض الكود",
-  "Hide code": "أخفِ الكود",
-  Copy: "نسخ",
-  Preview: "المعاينة",
-  "Preview background": "خلفية المعاينة",
-  "Preview size": "حجم المعاينة",
-  Dark: "داكن",
-  Light: "فاتح",
-  Brand: "الهوية",
-  Desktop: "سطح المكتب",
-  Mobile: "الجوال",
-  "Contact clicked": "تم النقر على زر التواصل",
-  "Camera unavailable": "الكاميرا غير متاحة",
   "Reduced motion is on in your system settings, so intros, tilt and the breeze are turned down.":
     "تقليل الحركة مفعّل في إعدادات نظامك، لذا تم إيقاف المقدّمات والميل والنسيم.",
-  "Your changes are saved in this browser only. Uploaded files never leave your device.":
-    "تُحفظ تغييراتك في هذا المتصفّح فقط. الملفات المرفوعة لا تغادر جهازك.",
   "3D preview unavailable": "المعاينة ثلاثية الأبعاد غير متاحة",
   "This design needs WebGL2, which your browser or device has turned off.":
     "يحتاج هذا التصميم إلى WebGL2، وهو معطّل في متصفّحك أو جهازك.",
@@ -190,9 +158,13 @@ registerTranslations("ar", {
   contain: "احتواء",
 
   // Presets
-  "Adham — Founder": "أدهم — المؤسّس",
-  "Seif — CTO": "سيف — المدير التقني",
+  "Brand Red": "أحمر الهوية",
+  "MEGA Foil": "رقاقة MEGA",
+  Midnight: "منتصف الليل",
+  "Holo Red": "أحمر هولوغرافي",
+  "Graphite Matte": "جرافيت مطفي",
+  "Red Metal": "معدن أحمر",
+  Graphite: "جرافيت",
   "MEGA Devs Badge": "بطاقة MEGA Devs",
-  "MEGA Devs Studio": "استوديو MEGA Devs",
   "Light Silver": "فضي فاتح",
 });
