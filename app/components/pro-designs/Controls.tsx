@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DetentSwitch } from "@/app/components/kiln";
 import { useLang } from "@/app/lib/i18n";
 import { safeMediaUrl, isBlobUrl } from "@/app/lib/pro-designs/config";
@@ -14,6 +14,14 @@ import type {
   SizeControl,
   TextControl,
 } from "@/app/lib/pro-designs/schemas";
+
+/**
+ * Where uploads go. The dashboard provides one that uploads to Cloudinary and
+ * returns an https URL that can be saved; without it, uploads become in-tab
+ * blob: URLs (preview only).
+ */
+export type MediaUploader = (file: File, kind: "image" | "video") => Promise<string>;
+export const MediaUploadContext = createContext<MediaUploader | null>(null);
 
 const FIELD =
   "min-h-11 w-full border border-seam bg-recess px-3 font-sans text-sm text-ink outline-none transition-colors placeholder:text-ink-mute focus-visible:border-volt focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-volt-ink";
@@ -311,6 +319,8 @@ function MediaField({
   const fileRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const uploader = useContext(MediaUploadContext);
   const empty = control.default === "" ? "" : undefined;
   const isUpload = isBlobUrl(value);
 
@@ -352,7 +362,7 @@ function MediaField({
   };
 
   return (
-    <FieldShell label={control.label} htmlFor={id} hint={control.hint} error={value ? error : null}>
+    <FieldShell label={control.label} htmlFor={id} hint={control.hint} error={error}>
       <div className="flex items-stretch gap-2">
         <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-seam bg-recess">
           {value ? (
@@ -393,8 +403,13 @@ function MediaField({
         />
       </div>
       <div className="flex gap-2">
-        <button type="button" className={`${SMALL_BUTTON} flex-1`} onClick={() => fileRef.current?.click()}>
-          {t("Upload")}
+        <button
+          type="button"
+          className={`${SMALL_BUTTON} flex-1`}
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+        >
+          {uploading ? t("Uploading…") : t("Upload")}
         </button>
         <button
           type="button"
@@ -423,8 +438,24 @@ function MediaField({
             }
             setError(null);
             setDraft(null);
-            // The editor owns and revokes this URL (see useObjectUrlJanitor).
-            onChange(URL.createObjectURL(file));
+            if (!uploader) {
+              // Preview-only fallback; the owning editor revokes it.
+              onChange(URL.createObjectURL(file));
+              return;
+            }
+            if (file.size > 20 * 1024 * 1024) {
+              setError("That file is too large (20 MB max).");
+              return;
+            }
+            setUploading(true);
+            uploader(file, control.kind)
+              .then((url) => {
+                const safe = safeMediaUrl(url);
+                if (safe) onChange(safe);
+                else setError("The upload failed. Try again.");
+              })
+              .catch(() => setError("The upload failed. Try again."))
+              .finally(() => setUploading(false));
           }}
         />
       </div>

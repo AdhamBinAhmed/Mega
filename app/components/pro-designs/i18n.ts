@@ -168,7 +168,8 @@ registerTranslations("ar", {
   "Reflection video": "فيديو الانعكاس",
   "Without one the card reflects a soft studio.": "بدونه تعكس البطاقة استوديو هادئًا.",
   "Reflect my camera": "اعكس كاميرتي",
-  "Asks for camera access. Nothing leaves your browser.": "يطلب إذن الكاميرا. لا شيء يغادر متصفّحك.",
+  "Preview only: try it here. It is never saved, and visitors are never asked for their camera.":
+    "للمعاينة فقط: جرّبه هنا. لا يُحفظ أبدًا، ولا يُطلب من الزوار إذن الكاميرا.",
 
   // Options
   dark: "داكن",

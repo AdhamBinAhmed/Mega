@@ -1,9 +1,9 @@
-// Control schemas for the Pro Designs editor.
+// Control schemas for the portfolio "Card design" feature (dashboard → public
+// portfolio).
 //
 // One entry per prop in each React Bits props table, with the upstream
-// defaults. The editor, share links, localStorage, JSON import/export and the
-// "Copy code" generator are all driven from these, so a prop that is listed
-// here is editable, validated and exported everywhere at once.
+// defaults. The dashboard editor and the validation of saved configs are both
+// driven from these, so a prop listed here is editable and validated at once.
 //
 // Deliberately NOT editable (documented here so the omission is intentional):
 // - className / style: escape hatches for the host page's own layout. Letting
@@ -11,7 +11,8 @@
 //   editor chrome and is not part of the design itself.
 // - children (ReflectiveCard): arbitrary React content, which cannot be
 //   serialised into a share link or JSON config safely.
-// - onContactClick / onWebcamError: callbacks; the editor wires them to toasts.
+// - onContactClick / onWebcamError: callbacks; the portfolio wires the contact
+//   button to the owner's links, and camera errors to the editor's message.
 
 export type DesignSlug = "profile-card" | "lanyard" | "reflective-card";
 
@@ -109,13 +110,15 @@ export interface DesignDef {
   needs: "webgl" | "webgl2" | null;
   controls: Control[];
   presets: Preset[];
+  /**
+   * Card props that follow the owner's profile (prop → profile field) until
+   * the owner sets them explicitly, so renaming yourself updates the card.
+   */
+  identity: Partial<Record<string, "name" | "role" | "subdomain" | "photoUrl">>;
 }
 
-const FOUNDER_PHOTO = "/developers/ahmed.jpg";
-const CTO_PHOTO = "/developers/seif.jpg";
 const PATTERN = "/pro-designs/mega-pattern.svg";
 const BADGE_FRONT = "/pro-designs/badge-front.svg";
-const BADGE_BACK = "/pro-designs/badge-back.svg";
 const STRAP = "/pro-designs/strap.svg";
 /** The site's brand red (app/styles/tokens.css --accent, dark theme). */
 const BRAND_RED = "#ef4444";
@@ -187,67 +190,23 @@ const PROFILE_CARD: DesignDef = {
       step: 0.5,
     },
   ],
+  identity: { name: "name", title: "role", handle: "subdomain", avatarUrl: "photoUrl", miniAvatarUrl: "photoUrl" },
   presets: [
     {
-      id: "founder",
-      label: "Adham — Founder",
-      values: {
-        name: "Adham Ahmed",
-        title: "Founder · Frontend & ROM",
-        handle: "AdhamBinAhmed",
-        status: "Building",
-        statusColor: BRAND_RED,
-        avatarUrl: FOUNDER_PHOTO,
-        miniAvatarUrl: FOUNDER_PHOTO,
-        iconUrl: PATTERN,
-        backdropColor: "#1a0b0b",
-        holo: 0.9,
-      },
+      id: "brand-red",
+      label: "Brand Red",
+      values: { statusColor: BRAND_RED, iconUrl: PATTERN, backdropColor: "#1a0b0b", holo: 0.9 },
     },
     {
-      id: "cto",
-      label: "Seif — CTO",
-      values: {
-        name: "Seif El-Din Ismail",
-        title: "CTO · Full Stack & Root",
-        handle: "QOS3",
-        status: "Shipping",
-        statusColor: BRAND_RED,
-        avatarUrl: CTO_PHOTO,
-        miniAvatarUrl: CTO_PHOTO,
-        iconUrl: PATTERN,
-        backdropColor: "#0b0b0d",
-        glare: 0.65,
-      },
+      id: "mega-foil",
+      label: "MEGA Foil",
+      values: { statusColor: BRAND_RED, iconUrl: PATTERN, backdropColor: BRAND_RED, radius: 8 },
     },
-    {
-      id: "studio",
-      label: "MEGA Devs Studio",
-      values: {
-        name: "MEGA Devs",
-        title: "Engineering Studio · Cairo",
-        handle: "megadevs.site",
-        status: "Taking projects",
-        statusColor: BRAND_RED,
-        contactText: "Hire us",
-        iconUrl: PATTERN,
-        backdropColor: BRAND_RED,
-        radius: 8,
-      },
-    },
+    { id: "midnight", label: "Midnight", values: { backdropColor: "#0b0b0d", glare: 0.65, statusColor: BRAND_RED } },
     {
       id: "silver",
       label: "Light Silver",
-      values: {
-        name: "Adham Ahmed",
-        title: "Founder, MEGA Devs",
-        handle: "AdhamBinAhmed",
-        theme: "light",
-        avatarUrl: FOUNDER_PHOTO,
-        backdropColor: "#d4d4d8",
-        holo: 0.5,
-        glare: 0.35,
-      },
+      values: { theme: "light", backdropColor: "#d4d4d8", holo: 0.5, glare: 0.35 },
     },
   ],
 };
@@ -313,13 +272,13 @@ const LANYARD: DesignDef = {
       hint: "A wide image repeats along the strap.",
     },
   ],
+  identity: { frontImage: "photoUrl" },
   presets: [
     {
       id: "badge",
       label: "MEGA Devs Badge",
       values: {
         frontImage: BADGE_FRONT,
-        backImage: BADGE_BACK,
         cardColor: "#0b0b0d",
         strapImage: STRAP,
         strapColor: "#0b0b0d",
@@ -328,41 +287,19 @@ const LANYARD: DesignDef = {
       },
     },
     {
-      id: "founder",
-      label: "Adham — Founder",
-      values: {
-        frontImage: FOUNDER_PHOTO,
-        backImage: BADGE_BACK,
-        cardColor: "#0b0b0d",
-        finish: "holographic",
-        strapColor: BRAND_RED,
-        metal: "gold",
-      },
+      id: "holo-red",
+      label: "Holo Red",
+      values: { cardColor: "#0b0b0d", finish: "holographic", strapColor: BRAND_RED, metal: "gold" },
     },
     {
-      id: "cto",
-      label: "Seif — CTO",
-      values: {
-        frontImage: CTO_PHOTO,
-        backImage: BADGE_BACK,
-        cardColor: "#0b0b0d",
-        finish: "matte",
-        strapColor: BRAND_RED,
-        metal: "graphite",
-      },
+      id: "graphite",
+      label: "Graphite Matte",
+      values: { cardColor: "#1d1c22", finish: "matte", strapColor: BRAND_RED, metal: "graphite" },
     },
     {
       id: "silver",
       label: "Light Silver",
-      values: {
-        frontImage: BADGE_FRONT,
-        imageFit: "contain",
-        cardColor: "#e7e7ea",
-        finish: "metallic",
-        strapColor: "#d4d4d8",
-        metal: "silver",
-        orientation: "landscape",
-      },
+      values: { cardColor: "#e7e7ea", finish: "metallic", strapColor: "#d4d4d8", metal: "silver", imageFit: "contain" },
     },
   ],
 };
@@ -419,67 +356,15 @@ const REFLECTIVE_CARD: DesignDef = {
       group: "media",
       default: false,
       sessionOnly: true,
-      hint: "Asks for camera access. Nothing leaves your browser.",
+      hint: "Preview only: try it here. It is never saved, and visitors are never asked for their camera.",
     },
   ],
+  identity: { name: "name", role: "role" },
   presets: [
-    {
-      id: "founder",
-      label: "Adham — Founder",
-      values: {
-        name: "Adham Ahmed",
-        role: "Founder · Frontend & ROM",
-        badge: "MEGA Devs",
-        status: "Building",
-        statusColor: BRAND_RED,
-        idLabel: "Member",
-        idValue: "MD-0001",
-        tint: "#ffe1e1",
-      },
-    },
-    {
-      id: "cto",
-      label: "Seif — CTO",
-      values: {
-        name: "Seif El-Din Ismail",
-        role: "CTO · Full Stack & Root",
-        badge: "MEGA Devs",
-        status: "Shipping",
-        statusColor: BRAND_RED,
-        idLabel: "Member",
-        idValue: "MD-0002",
-        roughness: 0.45,
-      },
-    },
-    {
-      id: "badge",
-      label: "MEGA Devs Badge",
-      values: {
-        name: "MEGA Devs",
-        role: "Engineering Studio · Cairo",
-        badge: "Studio pass",
-        status: "All areas",
-        statusColor: BRAND_RED,
-        idLabel: "megadevs.site",
-        idValue: "MEGA-2026",
-        tint: BRAND_RED,
-        shine: 1.4,
-      },
-    },
-    {
-      id: "silver",
-      label: "Light Silver",
-      values: {
-        theme: "light",
-        name: "Adham Ahmed",
-        role: "Founder, MEGA Devs",
-        badge: "MEGA Devs",
-        idLabel: "Member",
-        idValue: "MD-0001",
-        roughness: 0.2,
-        grayscale: 0.6,
-      },
-    },
+    { id: "brand-red", label: "Brand Red", values: { statusColor: BRAND_RED, tint: "#ffe1e1" } },
+    { id: "red-metal", label: "Red Metal", values: { statusColor: BRAND_RED, tint: BRAND_RED, shine: 1.4 } },
+    { id: "graphite", label: "Graphite", values: { roughness: 0.45, grayscale: 1, shine: 0.8 } },
+    { id: "silver", label: "Light Silver", values: { theme: "light", roughness: 0.2, grayscale: 0.6 } },
   ],
 };
 
